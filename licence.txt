@@ -1,0 +1,30 @@
+# LumiVerse – Proprietary License
+
+Copyright © 2026 LumiVerse. All Rights Reserved.
+
+## 1. Permission to Use
+Permission is granted to download, install and use this software for personal, non-commercial purposes.
+
+## 2. Restrictions
+Without prior written permission from the copyright holder, you may NOT:
+
+- Redistribute, republish or share the source code.
+- Modify, adapt or create derivative works.
+- Copy or reuse any part of the source code in other projects.
+- Sell, sublicense or commercially distribute this software.
+- Claim ownership or authorship of this project.
+- Remove copyright notices or license information.
+
+## 3. Ownership
+All intellectual property rights, including the source code, design, graphics, animations and branding, remain the property of the copyright holder.
+
+## 4. No Warranty
+This software is provided "AS IS", without warranty of any kind.
+
+## 5. Termination
+Any violation of this license automatically terminates the permissions granted herein.
+
+## 6. Contact
+For commercial use, redistribution, modification or other licensing permissions, contact the copyright holder.
+
+**All Rights Reserved.**
