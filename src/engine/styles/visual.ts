@@ -1,5 +1,6 @@
 import { rgba } from "../../core/color";
-import { at, back, cased, clamp, colorFor, easeOut, font, layout, rand, text, type Frame } from "../util";
+import { at, cased, clamp, colorFor, easeOut, font, layout, rand, text, type Frame } from "../util";
+import { arcStyle } from "./arc";
 import { amount, size, spread, type StyleDef } from "./types";
 
 function centred(f: Frame, px: number) {
@@ -15,33 +16,8 @@ export const visual: StyleDef[] = [
     draw: (f) => centred(f, 100),
   },
   {
-    id: "fisheye", name: "Fisheye", category: "Distortion", distortion: "fisheye", params: [size(), amount()],
-    draw(f) {
-      const cur = [...f.words].reverse().find((w) => w.started) ?? f.words[0];
-      const s = cased(f, cur.text);
-      font(f, f.h * 0.34);
-      const px = Math.min(f.h * 0.34, (f.h * 0.34 * f.w * 0.78) / Math.max(1, f.ctx.measureText(s).width)) * f.params.size;
-      at(f, f.w / 2, f.h * 0.47, () => { font(f, px); text(f, s, 0, 0, { color: colorFor(f, cur) }); }, 0, 0.75 + 0.25 * back(cur.in));
-      font(f, f.h * 0.045);
-      text(f, cased(f, f.line.text), f.w / 2, f.h * 0.82, { color: f.look.palette.secondary });
-    },
-  },
-  {
-    id: "fisheye-visual", name: "Fisheye Visual", category: "Distortion", distortion: "fisheye", params: [size(), amount()],
-    draw(f) {
-      const pal = f.look.palette;
-      f.ctx.lineWidth = 2 * f.unit;
-      for (let k = 0; k < 9; k++) {
-        const r = ((k / 9 + f.clock * 0.06) % 1) * f.w * 0.62;
-        f.ctx.strokeStyle = rgba(k % 2 ? pal.secondary : pal.highlight, 0.35 * (1 - r / (f.w * 0.62)));
-        f.ctx.strokeRect(f.w / 2 - r, f.h / 2 - r * 0.56, r * 2, r * 1.12);
-      }
-      const words = f.words.filter((w) => w.started).slice(-3);
-      words.forEach((w, i) => {
-        const y = f.h / 2 + (i - (words.length - 1) / 2) * f.h * 0.2 * f.params.size;
-        at(f, f.w / 2, y, () => { font(f, f.h * 0.18 * f.params.size); text(f, cased(f, w.text), 0, 0, { color: colorFor(f, w) }); }, 0, back(w.in));
-      });
-    },
+    id: "fisheye", name: "Fisheye", category: "Distortion", distortion: "fisheye", params: [size(), amount(0.45)],
+    draw: arcStyle,
   },
   {
     id: "prism", name: "Prism", category: "Distortion", distortion: "prism", params: [size(), amount()],

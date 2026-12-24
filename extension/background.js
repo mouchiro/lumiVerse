@@ -17,7 +17,9 @@ async function connect() {
   socket = ws;
   ws.onopen = () => ws.send(JSON.stringify({ type: "hello", token }));
   ws.onmessage = (e) => {
-    const { type } = JSON.parse(e.data);
+    const msg = JSON.parse(e.data);
+    const { type } = msg;
+    if (type === "command") chrome.tabs.sendMessage(msg.tab, msg).catch(() => {});
     if (type === "ready") { ready = true; retry = 1000; setStatus("connected"); }
     if (type === "denied") setStatus("denied");
   };

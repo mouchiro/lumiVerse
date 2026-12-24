@@ -1,15 +1,17 @@
 //! Loopback WebSocket endpoint for the browser extension.
 
-use super::{now_ms, MediaHub, Playback, Track};
+use super::{now_ms, Controls, MediaHub, Playback, Track};
 use serde::Deserialize;
 use std::{
     collections::HashMap,
+    io::ErrorKind,
     net::{TcpListener, TcpStream},
     sync::{
         atomic::{AtomicUsize, Ordering},
         Mutex,
     },
     thread,
+    time::Duration,
 };
 use tauri::{AppHandle, Emitter, Manager};
 use tungstenite::{
@@ -27,7 +29,7 @@ const MAX_MESSAGE: usize = 64 * 1024;
 pub enum Incoming {
     Hello { token: String },
     #[serde(rename_all = "camelCase")]
-    State { tab: i64, site: String, track: Track, playing: bool, position: f64, rate: f64 },
+    State { tab: i64, site: String, track: Track, playing: bool, position: f64, rate: f64, #[serde(default)] controls: Controls },
     Closed { tab: i64 },
     Ping,
 }
@@ -37,6 +39,8 @@ pub struct Bridge {
     token: Mutex<String>,
     tabs: Mutex<HashMap<String, Playback>>,
     clients: AtomicUsize,
+    /// Commands waiting to be written to the connection that owns the tab.
+    outbox: Mutex<Vec<(String, String)>>,
 }
 
 impl Bridge {
@@ -50,6 +54,28 @@ impl Bridge {
 
     pub fn clients(&self) -> usize {
         self.clients.load(Ordering::SeqCst)
+    }
+
+    pub fn send(&self, source: &str, action: &str, value: f64) {
+        let Some(tab) = source.strip_prefix("browser:").and_then(|t| t.parse::<i64>().ok()) else { return };
+        let body = serde_json::json!({ "type": "command", "tab": tab, "action": action, "value": value }).to_string();
+        let mut outbox = self.outbox.lock().unwrap_or_else(|e| e.into_inner());
+        if outbox.len() < 32 {
+            outbox.push((source.into(), body));
+        }
+    }
+
+    fn take(&self, tabs: &[String]) -> Vec<String> {
+        let mut outbox = self.outbox.lock().unwrap_or_else(|e| e.into_inner());
+        let mut mine = Vec::new();
+        outbox.retain(|(source, body)| {
+            let owned = tabs.contains(source);
+            if owned {
+                mine.push(body.clone());
+            }
+            !owned
+        });
+        mine
     }
 
     fn flush(&self, app: &AppHandle) {
@@ -86,6 +112,7 @@ pub fn session(tab: i64, site: &str, mut track: Track, playing: bool, position: 
         position,
         rate: if rate.is_finite() && rate > 0.0 { rate } else { 1.0 },
         sampled_at: now_ms(),
+        ..Default::default()
     })
 }
 
@@ -110,7 +137,17 @@ fn serve(app: AppHandle, stream: TcpStream) {
     let bridge = app.state::<Bridge>();
     let mut authed = false;
     let mut tabs: Vec<String> = Vec::new();
-    while let Ok(msg) = ws.read() {
+    // Short reads leave room to write pending commands.
+    let _ = ws.get_ref().set_read_timeout(Some(Duration::from_millis(100)));
+    loop {
+        for body in bridge.take(&tabs) {
+            let _ = ws.send(Message::Text(body.into()));
+        }
+        let msg = match ws.read() {
+            Ok(msg) => msg,
+            Err(tungstenite::Error::Io(e)) if matches!(e.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut) => continue,
+            Err(_) => break,
+        };
         let Message::Text(body) = msg else { continue };
         let Ok(msg) = serde_json::from_str::<Incoming>(&body) else { continue };
         match msg {
@@ -127,8 +164,9 @@ fn serve(app: AppHandle, stream: TcpStream) {
                 let _ = ws.send(Message::Text(r#"{"type":"ready"}"#.into()));
             }
             _ if !authed => break,
-            Incoming::State { tab, site, track, playing, position, rate } => {
-                if let Some(s) = session(tab, &site, track, playing, position, rate) {
+            Incoming::State { tab, site, track, playing, position, rate, controls } => {
+                if let Some(mut s) = session(tab, &site, track, playing, position, rate) {
+                    s.controls = controls;
                     if !tabs.contains(&s.source) {
                         tabs.push(s.source.clone());
                     }
@@ -179,7 +217,7 @@ mod tests {
             r#"{"type":"state","tab":3,"site":"YouTube","track":{"title":"A","artist":"B","duration":10,"artwork":"file:///etc"},"playing":true,"position":2,"rate":1}"#,
         )
         .unwrap();
-        let Incoming::State { tab, site, track, playing, position, rate } = m else { panic!() };
+        let Incoming::State { tab, site, track, playing, position, rate, .. } = m else { panic!() };
         let s = session(tab, &site, track, playing, position, rate).unwrap();
         assert_eq!(s.source, "browser:3");
         assert!(s.track.artwork.is_none());

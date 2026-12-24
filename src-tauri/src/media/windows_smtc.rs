@@ -1,10 +1,15 @@
 //! Reads Global System Media Transport Controls sessions.
 
-use super::{now_ms, MediaHub, Playback, Track};
+use super::{
+    now_ms,
+    timeline::{estimate, Anchor},
+    Controls, MediaHub, Playback, Track,
+};
 use base64::Engine;
 use std::{collections::HashMap, thread, time::Duration};
 use tauri::{AppHandle, Manager};
 use windows::{
+    Media::MediaPlaybackAutoRepeatMode as Repeat,
     Media::Control::{
         GlobalSystemMediaTransportControlsSession as Session, GlobalSystemMediaTransportControlsSessionManager as Manager_,
         GlobalSystemMediaTransportControlsSessionPlaybackStatus as Status,
@@ -40,7 +45,11 @@ fn artwork(reference: IRandomAccessStreamReference) -> windows::core::Result<Str
     Ok(format!("data:{mime};base64,{}", base64::engine::general_purpose::STANDARD.encode(bytes)))
 }
 
-fn read(session: &Session, art: &mut HashMap<String, (String, Option<String>, u32)>) -> windows::core::Result<Option<Playback>> {
+fn read(
+    session: &Session,
+    art: &mut HashMap<String, (String, Option<String>, u32)>,
+    anchors: &mut HashMap<String, (String, Anchor)>,
+) -> windows::core::Result<Option<Playback>> {
     let app_id = session.SourceAppUserModelId()?.to_string_lossy();
     let props = session.TryGetMediaPropertiesAsync()?.get()?;
     let title = props.Title()?.to_string_lossy();
@@ -54,13 +63,13 @@ fn read(session: &Session, art: &mut HashMap<String, (String, Option<String>, u3
     let timeline = session.GetTimelineProperties()?;
     let start = timeline.StartTime()?.Duration;
     let duration = (timeline.EndTime()?.Duration - start).max(0) as f64 / 1e7;
-    let mut position = (timeline.Position()?.Duration - start).max(0) as f64 / 1e7;
-    // Position is only as fresh as LastUpdatedTime, so extrapolate to now.
+    let raw = (timeline.Position()?.Duration - start).max(0) as f64 / 1e7;
     let updated = (timeline.LastUpdatedTime()?.UniversalTime - EPOCH_GAP) / 10_000;
     let now = now_ms();
-    if playing && updated > 0 && now > updated && now - updated < 24 * 3_600_000 {
-        position += (now - updated) as f64 / 1000.0 * rate;
-    }
+    let song = format!("{artist}\u{0}{title}");
+    let previous = anchors.get(&app_id).filter(|(s, _)| *s == song).map(|(_, a)| *a);
+    let (mut position, anchor) = estimate(previous, raw, updated, playing, rate, now);
+    anchors.insert(app_id.clone(), (song, anchor));
     if duration > 0.0 {
         position = position.min(duration);
     }
@@ -70,12 +79,27 @@ fn read(session: &Session, art: &mut HashMap<String, (String, Option<String>, u3
     if entry.0 != key {
         *entry = (key, None, 0);
     }
-    if entry.2 < 8 {
+    if entry.2 < 20 {
         entry.2 += 1;
         if entry.2 <= 2 || entry.1.is_none() {
             entry.1 = props.Thumbnail().and_then(artwork).ok().or(entry.1.take());
         }
     }
+    let c = info.Controls()?;
+    let controls = Controls {
+        toggle: c.IsPlayPauseToggleEnabled().unwrap_or(false) || c.IsPlayEnabled().unwrap_or(false) || c.IsPauseEnabled().unwrap_or(false),
+        next: c.IsNextEnabled().unwrap_or(false),
+        previous: c.IsPreviousEnabled().unwrap_or(false),
+        seek: c.IsPlaybackPositionEnabled().unwrap_or(false),
+        shuffle: c.IsShuffleEnabled().unwrap_or(false),
+        repeat: c.IsRepeatEnabled().unwrap_or(false),
+    };
+    let shuffle = info.IsShuffleActive().and_then(|r| r.Value()).unwrap_or(false);
+    let repeat = match info.AutoRepeatMode().and_then(|r| r.Value()) {
+        Ok(Repeat::Track) => 1,
+        Ok(Repeat::List) => 2,
+        _ => 0,
+    };
     Ok(Some(Playback {
         source: format!("windows:{app_id}"),
         source_name: friendly(&app_id),
@@ -84,7 +108,43 @@ fn read(session: &Session, art: &mut HashMap<String, (String, Option<String>, u3
         position,
         rate,
         sampled_at: now,
+        controls,
+        shuffle,
+        repeat,
     }))
+}
+
+pub fn control(app_id: &str, action: &str, value: f64) -> Result<(), String> {
+    // SAFETY: repeated initialisation of the same apartment type is harmless.
+    let _ = unsafe { RoInitialize(RO_INIT_MULTITHREADED) };
+    let run = || -> windows::core::Result<bool> {
+        for session in Manager_::RequestAsync()?.get()?.GetSessions()? {
+            if session.SourceAppUserModelId()?.to_string_lossy() != app_id {
+                continue;
+            }
+            return match action {
+                "toggle" => session.TryTogglePlayPauseAsync()?.get(),
+                "next" => session.TrySkipNextAsync()?.get(),
+                "previous" => session.TrySkipPreviousAsync()?.get(),
+                "seek" => {
+                    let start = session.GetTimelineProperties()?.StartTime()?.Duration;
+                    session.TryChangePlaybackPositionAsync(start + (value * 1e7) as i64)?.get()
+                }
+                "shuffle" => session.TryChangeShuffleActiveAsync(value > 0.5)?.get(),
+                "repeat" => {
+                    let mode = match value as u8 { 1 => Repeat::Track, 2 => Repeat::List, _ => Repeat::None };
+                    session.TryChangeAutoRepeatModeAsync(mode)?.get()
+                }
+                _ => Ok(false),
+            };
+        }
+        Ok(false)
+    };
+    match run() {
+        Ok(true) => Ok(()),
+        Ok(false) => Err("the player refused the command".into()),
+        Err(e) => Err(e.message()),
+    }
 }
 
 pub fn run(app: AppHandle) {
@@ -92,6 +152,7 @@ pub fn run(app: AppHandle) {
     // SAFETY: called once on this dedicated thread before any WinRT use.
     let _ = unsafe { RoInitialize(RO_INIT_MULTITHREADED) };
     let mut art = HashMap::new();
+    let mut anchors = HashMap::new();
     let mut manager = None;
     loop {
         if manager.is_none() {
@@ -110,7 +171,7 @@ pub fn run(app: AppHandle) {
         }
         match manager.as_ref().unwrap().GetSessions() {
             Ok(list) => {
-                let found = list.into_iter().filter_map(|s| read(&s, &mut art).ok().flatten()).collect();
+                let found = list.into_iter().filter_map(|s| read(&s, &mut art, &mut anchors).ok().flatten()).collect();
                 hub.publish(&app, "windows:", found);
             }
             Err(e) => {
@@ -118,6 +179,6 @@ pub fn run(app: AppHandle) {
                 manager = None;
             }
         }
-        thread::sleep(Duration::from_millis(500));
+        thread::sleep(Duration::from_millis(200));
     }
 }

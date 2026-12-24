@@ -52,31 +52,6 @@ export const depth: StyleDef[] = [
     },
   },
   {
-    id: "portal", name: "Portal", category: "3D", distortion: "ripple", params: [size(), amount()],
-    draw(f) {
-      const pal = f.look.palette;
-      f.ctx.lineWidth = 3 * f.unit;
-      for (let k = 0; k < 7; k++) {
-        const z = (k / 7 + f.clock * 0.12) % 1;
-        f.ctx.strokeStyle = k % 2 ? pal.highlight : pal.secondary;
-        f.ctx.globalAlpha = 0.4 * (1 - z) * f.params.amount * 0.8;
-        f.ctx.beginPath();
-        f.ctx.ellipse(f.w / 2, f.h / 2, z * z * f.w * 0.7 + 4, z * z * f.h * 0.6 + 4, 0, 0, Math.PI * 2);
-        f.ctx.stroke();
-      }
-      f.ctx.globalAlpha = 1;
-      for (const p of layout(f, f.unit * 88 * f.params.size)) {
-        if (!p.word.started) continue;
-        const k = easeOut(p.word.in);
-        const zoom = 1 + f.exit * 1.8;
-        at(f, f.w / 2 + (p.x - f.w / 2) * k * zoom, f.h / 2 + (p.y - f.h / 2) * k * zoom, () => {
-          font(f, p.size);
-          text(f, p.text, 0, 0, { color: colorFor(f, p.word), alpha: k * (1 - f.exit) });
-        }, 0, Math.max(0.02, k * zoom));
-      }
-    },
-  },
-  {
     id: "follow-focus", name: "Follow Focus", category: "Cinematic", params: [size(), amount()],
     draw(f) {
       const placed = layout(f, f.unit * 82 * f.params.size);

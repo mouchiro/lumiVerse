@@ -114,3 +114,16 @@ describe("colors", () => {
     expect(dominantColors(px, 2)).toEqual(["#fa1414", "#1414fa"]);
   });
 });
+
+describe("word icons", () => {
+  it("matches words in both languages and fills the gaps", async () => {
+    const { iconFor, iconsForLine } = await import("../src/engine/wordIcons");
+    expect(iconFor("Butterflies,")).toBe("butterfly");
+    expect(iconFor("city")).toBe("city");
+    expect(iconFor("l'amour")).toBe("heart");
+    expect(iconFor("Étoiles")).toBe("star");
+    expect(iconFor("the")).toBeNull();
+    expect(iconsForLine(["and", "the", "of", "a"])).toEqual([null, null, "spark", null]);
+    expect(iconsForLine(["city", "butterflies", "can", "fly"])).toEqual(["city", "butterfly", null, "bird"]);
+  });
+});

@@ -1,11 +1,10 @@
 import { Pause, Play } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { trackKey } from "../../core/providers";
 import { sample, type SampleLength } from "../../core/sample";
 import { lyricTime } from "../../core/sync";
 import type { Look, Lyrics } from "../../core/types";
 import { useT } from "../../i18n";
-import { clock, overlayMessage } from "../../state/controller";
+import { clock, overlayMessage, timedLyrics, totalOffset } from "../../state/controller";
 import { useStore } from "../../state/store";
 import { LyricCanvas } from "./LyricCanvas";
 
@@ -45,8 +44,9 @@ export function Preview({ look, live = false, lyrics: custom, onTime }: { look?:
     const solid = { ...shown, backgroundOpacity: Math.max(shown.backgroundOpacity, 1) };
     if (source === "live" && !custom) {
       const message = overlayMessage(s.lyricsStatus, !!s.playback);
-      const offset = s.playback ? (s.settings.offsets[trackKey(s.playback.track)] ?? 0) : 0;
-      return { look: solid, lyrics: s.lyrics, time: s.lyrics ? lyricTime(s.lyrics, clock.position(), offset) : 0, message: message ?? undefined };
+      const offset = totalOffset(s);
+      const shownLyrics = timedLyrics(s.lyrics, s.settings.estimateWords);
+      return { look: solid, lyrics: shownLyrics, time: s.lyrics ? lyricTime(s.lyrics, clock.position(), offset) : 0, message: message ?? undefined };
     }
     return { look: solid, lyrics, time: lyricTime(lyrics, timeline.current.at) };
   };

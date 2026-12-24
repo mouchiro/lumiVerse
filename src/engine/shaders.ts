@@ -14,9 +14,17 @@ uniform sampler2D uText;
 uniform vec2 uRes;
 uniform float uTime, uAmount, uBgAlpha, uGlow, uGlowWidth, uGlowSpeed, uGlowBlur, uBalance;
 uniform int uMode;
-uniform vec3 uBg, uGlowA, uGlowB;
+uniform vec3 uBg, uGlowA, uGlowB, uHaloColor0, uHaloColor1, uHaloColor2, uHaloColor3;
+uniform int uHalo;
+uniform float uGrain;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+// No sine here: it leaves streaks at large pixel coordinates.
+float grainHash(vec2 p) {
+  vec3 q = fract(vec3(p.xyx) * 0.1031);
+  q += dot(q, q.yzx + 33.33);
+  return fract((q.x + q.y) * q.z);
+}
 float noise(vec2 p) {
   vec2 i = floor(p), f = fract(p);
   f = f * f * (3.0 - 2.0 * f);
@@ -50,6 +58,14 @@ void main() {
   }
 
   vec4 base = vec4(uBg * uBgAlpha, uBgAlpha);
+  if (uHalo == 1) {
+    vec2 h = vec2((vUv.x - 0.5) * uRes.x / uRes.y * 0.62, vUv.y - 0.05);
+    float d = length(h) + sin(uTime * 0.35) * 0.02;
+    vec3 col = mix(uHaloColor3, uHaloColor2, smoothstep(0.36, 0.6, d));
+    col = mix(col, uHaloColor1, smoothstep(0.58, 0.86, d));
+    col = mix(col, uHaloColor0, smoothstep(0.86, 1.18, d));
+    base = vec4(col, 1.0);
+  }
   if (uGlow > 0.0 && uGlowWidth > 0.0) {
     vec2 px = vUv * uRes;
     float edge = min(min(px.x, uRes.x - px.x), min(px.y, uRes.y - px.y));
@@ -65,6 +81,10 @@ void main() {
     base = vec4(mix(uGlowA, uGlowB, m) * a, a) + base * (1.0 - a);
   }
   outColor = txt + base * (1.0 - txt.a);
+  if (uGrain > 0.0) {
+    float n = grainHash(gl_FragCoord.xy) + grainHash(gl_FragCoord.xy + 19.19) - 1.0;
+    outColor.rgb = clamp(outColor.rgb + n * uGrain * outColor.a, 0.0, outColor.a);
+  }
 }`;
 
 export const PART_VS = `#version 300 es

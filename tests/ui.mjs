@@ -23,7 +23,7 @@ await page.waitForTimeout(600);
 await shot("home");
 
 await nav("Styles de paroles");
-assert.equal(await page.getByRole("button", { name: /^Favori / }).count(), 31);
+assert.equal(await page.getByRole("button", { name: /^Favori / }).count(), 33);
 await page.getByRole("button", { name: "Favori Echo" }).click();
 await page.getByRole("combobox", { name: "Tous" }).selectOption("favorites");
 assert.equal(await page.getByRole("button", { name: /^Favori / }).count(), 1);
@@ -57,9 +57,31 @@ await page.getByRole("button", { name: "Essai", exact: true }).waitFor();
 await page.waitForTimeout(500);
 await shot("colors");
 
+await nav("Palettes de couleurs");
+await page.getByRole("checkbox", { name: "Fond en arches de couleurs" }).check();
+await page.getByRole("button", { name: "Couleurs de votre image" }).click();
+await page.getByRole("slider", { name: "Bruit sur le fond et les paroles" }).fill("40");
+await page.waitForTimeout(600);
+const look = await page.evaluate(() => JSON.parse(JSON.parse(localStorage.getItem("lv.settings")).find((r) => r.key === "app").value).look);
+assert.deepEqual([look.halo, look.grain, look.palette.id], [true, 40, "sunset"]);
+await shot("halo");
+
+await nav("Écrans");
+await page.getByRole("checkbox", { name: "Couleur derrière les paroles" }).check();
+await page.getByRole("textbox", { name: "Couleur du fond HEX" }).fill("#112233");
+await page.waitForTimeout(500);
+const stored = () => page.evaluate(() => JSON.parse(JSON.parse(localStorage.getItem("lv.settings")).find((r) => r.key === "app").value));
+assert.equal((await stored()).look.backdrop, "#112233");
+await page.getByRole("button", { name: "Cacher mon fond d'écran" }).click();
+await page.waitForTimeout(500);
+const overlay = (await stored()).overlay;
+assert.deepEqual([overlay.visible, overlay.fullscreen, overlay.desktop, overlay.alwaysOnTop], [true, true, true, false]);
+await shot("backdrop");
+
 await nav("Importer des paroles");
 writeFileSync(`${out}/Artiste - Demo.lrc`, "[00:01.00]Une ligne de démonstration\n[00:04.00]<00:04.00>Puis <00:04.50>une <00:05.00>autre\n[00:07.00]La fin\n");
 await page.locator('input[type=file]').setInputFiles(`${out}/Artiste - Demo.lrc`);
+await page.getByRole("textbox", { name: "Texte 3" }).waitFor();
 assert.equal(await page.getByRole("textbox", { name: /^Texte \d/ }).count(), 3);
 await page.getByRole("textbox", { name: "Texte 3" }).fill("La toute fin");
 await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
@@ -70,7 +92,7 @@ writeFileSync(`${out}/bad.txt`, "x");
 await page.locator('input[type=file]').setInputFiles(`${out}/bad.txt`);
 await page.getByRole("alert").filter({ hasText: "non pris en charge" }).waitFor();
 
-for (const [label, file] of [["En cours", "now"], ["Écrans", "displays"], ["Sources musicales", "sources"], ["Réglages", "settings"], ["À propos", "about"]]) {
+for (const [label, file] of [["Lecteur", "now"], ["Écrans", "displays"], ["Sources musicales", "sources"], ["Réglages", "settings"], ["À propos", "about"]]) {
   await nav(label);
   await page.waitForTimeout(400);
   await shot(file);

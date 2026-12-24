@@ -12,6 +12,15 @@ export const PALETTES: Palette[] = [
   pal("gold", "Gold", "#fff6e0", "#c79a52", "#ffb33d", "#100c05"),
   pal("jade", "Jade", "#e2fff3", "#ffa9ea", "#22d69a", "#04100c"),
   pal("mono", "Mono", "#ffffff", "#8a8a8a", "#d8d8d8", "#000000"),
+  pal("cyan", "Cyan", "#e8f6ff", "#f59ac8", "#4fd8f7", "#041217"),
+  pal("blue", "Blue", "#cfe0ee", "#8fb8d8", "#7fa6ff", "#070c18"),
+  pal("red", "Red", "#ffe3e8", "#7fa9c4", "#ff5470", "#17060a"),
+  pal("orange", "Orange", "#e8c08a", "#d9b98c", "#ff6a3d", "#170903"),
+  pal("yellow", "Yellow", "#fbf9d8", "#a9b8a0", "#e6e62e", "#121204"),
+  pal("orchid", "Orchid", "#f7eaff", "#63e6e6", "#d63ce6", "#140818"),
+  pal("green", "Green", "#e3f2df", "#9fb89a", "#8fd97a", "#081008"),
+  pal("magenta", "Magenta", "#fff0fa", "#8fd0c4", "#ff4fc8", "#180412"),
+  pal("sunset", "Sunset", "#efe0b6", "#c98a3c", "#eeb845", "#3b0031"),
 ];
 
 export const TYPOGRAPHY: Typography = {
@@ -27,14 +36,17 @@ export const ANIMATION: Animation = {
 export const GLOW: Glow = { enabled: true, brightness: 100, width: 183, speed: 8, blur: 144, balance: "balanced", particles: 90 };
 
 export const GLOW_PRESETS: { id: string; name: string; glow: Partial<Glow> }[] = [
+  { id: "aura", name: "Aura", glow: { enabled: true, brightness: 135, width: 300, speed: 6, blur: 200, particles: 0 } },
   { id: "soft", name: "Soft Haze", glow: { brightness: 90, width: 230, speed: 4, blur: 190, particles: 20 } },
   { id: "flow", name: "Clear Flow", glow: { brightness: 110, width: 183, speed: 12, blur: 90, particles: 90 } },
   { id: "edge", name: "Edge Light", glow: { brightness: 160, width: 70, speed: 8, blur: 60, particles: 0 } },
 ];
 
+export const HALO_COLORS = ["#f4ecd0", "#e3aa00", "#b30f00", "#3b0031"];
+
 export const DEFAULT_LOOK: Look = {
   styleId: "glide", palette: PALETTES[0], typography: TYPOGRAPHY, animation: ANIMATION, glow: GLOW,
-  styleParams: {}, backgroundOpacity: 0,
+  styleParams: {}, backgroundOpacity: 0, backdrop: null, halo: false, haloColors: HALO_COLORS, grain: 0,
 };
 
 export interface PresetConfig { id: string; name: string; styleId: string; paletteId: string; look: Look }

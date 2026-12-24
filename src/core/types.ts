@@ -20,6 +20,10 @@ export interface Playback {
   rate: number;
   /** Epoch milliseconds at which `position` was sampled. */
   sampledAt: number;
+  controls?: { toggle: boolean; next: boolean; previous: boolean; seek: boolean; shuffle: boolean; repeat: boolean };
+  shuffle?: boolean;
+  /** 0 off, 1 current track, 2 whole list. */
+  repeat?: number;
 }
 
 export interface Palette {
@@ -82,4 +86,11 @@ export interface Look {
   /** Per style parameter overrides, keyed by style id. */
   styleParams: Record<string, Record<string, number>>;
   backgroundOpacity: number;
+  /** Opaque color chosen by the user, independent of the palette. */
+  backdrop: string | null;
+  /** Arched color background, listed from the outer edge to the center. */
+  halo: boolean;
+  haloColors: string[];
+  /** Noise over the background and the lyrics, 0 to 100. */
+  grain: number;
 }

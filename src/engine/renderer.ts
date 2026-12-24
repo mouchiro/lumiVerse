@@ -90,6 +90,12 @@ export class LyricRenderer {
     const h = Math.max(2, Math.round(this.canvas.clientHeight * dpr));
     for (const c of [this.canvas, this.layer]) if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
 
+    const { halo, haloColors } = scene.look;
+    const backdrop = halo ? haloColors[3] : scene.look.backdrop;
+    if (backdrop) {
+      const palette = { ...scene.look.palette, background: backdrop };
+      scene = { ...scene, look: { ...scene.look, palette, backgroundOpacity: 1 } };
+    }
     const { look } = scene;
     const style = styleById(look.styleId);
     if (style.id !== this.styleId) { this.switchedAt = this.styleId ? clock : -10; this.styleId = style.id; }
@@ -103,6 +109,7 @@ export class LyricRenderer {
       ctx.fillRect(0, 0, w, h);
       ctx.globalAlpha = 1;
     }
+    if (!this.gl && halo) this.halo2d(haloColors, w, h);
     const k = clamp((clock - this.switchedAt) / Math.max(0.05, look.animation.transition));
     ctx.save();
     if (k < 1) {
@@ -113,12 +120,51 @@ export class LyricRenderer {
     }
     this.drawText(scene, style, clock, w, h);
     ctx.restore();
+    if (!this.gl && look.grain > 0) this.grain2d(look.grain, w, h);
     if (this.gl) this.composite(scene, style, clock, w, h, dpr);
   }
 
+  private halo2d(colors: string[], w: number, h: number) {
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.translate(w / 2, h * 0.95);
+    ctx.scale(1 / 0.62, 1);
+    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, h * 1.15);
+    for (const [stop, i] of [[0, 3], [0.33, 3], [0.5, 2], [0.74, 1], [1, 0]]) g.addColorStop(stop, colors[i]);
+    ctx.fillStyle = g;
+    ctx.fillRect(-w, -h * 1.2, w * 2, h * 1.5);
+    ctx.restore();
+  }
+
+  private noise: CanvasPattern | null = null;
+
+  private grain2d(amount: number, w: number, h: number) {
+    if (!this.noise) {
+      const tile = document.createElement("canvas");
+      tile.width = tile.height = 128;
+      const t = tile.getContext("2d")!;
+      const data = t.createImageData(128, 128);
+      for (let i = 0; i < data.data.length; i += 4) {
+        data.data[i] = data.data[i + 1] = data.data[i + 2] = Math.random() * 255;
+        data.data[i + 3] = 255;
+      }
+      t.putImageData(data, 0, 0);
+      this.noise = this.ctx.createPattern(tile, "repeat");
+    }
+    this.ctx.save();
+    this.ctx.globalCompositeOperation = "source-atop";
+    this.ctx.globalAlpha = (amount / 100) * 0.3;
+    this.ctx.fillStyle = this.noise!;
+    this.ctx.fillRect(0, 0, w, h);
+    this.ctx.restore();
+  }
+
   private drawText(scene: Scene, style: StyleDef, clock: number, w: number, h: number) {
-    const { lyrics, time: t } = scene;
+    const { lyrics } = scene;
     let look = scene.look;
+    const dur = Math.max(0.05, look.animation.transition / look.animation.speed);
+    // Entrances start early so a word is already readable when it is sung.
+    const t = scene.time + dur * 0.7;
     if (look.typography.minContrast) {
       const p = look.palette;
       const fix = (c: string) => ensureContrast(c, p.background);
@@ -144,8 +190,6 @@ export class LyricRenderer {
       }
       return;
     }
-    const anim = look.animation;
-    const dur = Math.max(0.05, anim.transition / anim.speed);
     const words: WordState[] = line.words.map((word, i) => ({
       ...word,
       i,
@@ -188,7 +232,12 @@ export class LyricRenderer {
     const grad = palette.gradient.length > 1 ? palette.gradient : [palette.highlight, palette.secondary];
     color("uGlowA", grad[0]);
     color("uGlowB", grad[grad.length - 1]);
-    gl.uniform1f(this.u(p, "uGlow"), glow.enabled ? glow.brightness / 100 : 0);
+    // The halo replaces the edge glow, which would muddy its colors.
+    const lit = glow.enabled && !look.halo;
+    gl.uniform1f(this.u(p, "uGlow"), lit ? glow.brightness / 100 : 0);
+    gl.uniform1i(this.u(p, "uHalo"), look.halo ? 1 : 0);
+    look.haloColors.forEach((c, i) => color(`uHaloColor${i}`, c));
+    gl.uniform1f(this.u(p, "uGrain"), (look.grain / 100) * 0.34);
     // Glow width is expressed for a 1080p screen so previews match the real display.
     const reach = (glow.width * h) / 1080;
     gl.uniform1f(this.u(p, "uGlowWidth"), reach);
@@ -198,7 +247,7 @@ export class LyricRenderer {
     gl.disable(gl.BLEND);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
 
-    const count = glow.enabled && animation.particles ? Math.round(glow.particles * 2) : 0;
+    const count = lit && animation.particles ? Math.round(glow.particles * 2) : 0;
     if (count) {
       const q = this.parts!;
       gl.useProgram(q);

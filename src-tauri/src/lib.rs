@@ -50,6 +50,12 @@ fn playback_current(hub: State<MediaHub>) -> Option<Playback> {
     hub.current()
 }
 
+// Async: the platform calls block, which must not happen on the interface thread.
+#[tauri::command]
+async fn media_command(app: AppHandle, action: String, value: f64) -> Result<(), String> {
+    media::command(&app, &action, value)
+}
+
 #[tauri::command]
 fn media_configure(app: AppHandle, hub: State<MediaHub>, preferred: Option<String>, disabled: Vec<String>) {
     hub.configure(&app, preferred, disabled)
@@ -220,7 +226,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             db_list, db_put, db_delete, write_text, playback_current, media_configure, source_status,
-            new_bridge_token, list_displays, overlay_sync, set_close_to_tray, wallpaper, log_path
+            new_bridge_token, media_command, list_displays, overlay_sync, set_close_to_tray, wallpaper, log_path
         ])
         .run(tauri::generate_context!());
     if let Err(e) = result {

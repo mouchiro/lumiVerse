@@ -1,4 +1,6 @@
 pub mod bridge;
+#[cfg(any(windows, test))]
+mod timeline;
 #[cfg(target_os = "macos")]
 mod macos;
 #[cfg(windows)]
@@ -21,7 +23,19 @@ pub struct Track {
     pub artwork: Option<String>,
 }
 
-#[derive(Serialize, Clone, Debug)]
+/// What the current player accepts.
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, Default, PartialEq)]
+#[serde(default)]
+pub struct Controls {
+    pub toggle: bool,
+    pub next: bool,
+    pub previous: bool,
+    pub seek: bool,
+    pub shuffle: bool,
+    pub repeat: bool,
+}
+
+#[derive(Serialize, Clone, Debug, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct Playback {
     pub source: String,
@@ -31,6 +45,10 @@ pub struct Playback {
     pub position: f64,
     pub rate: f64,
     pub sampled_at: i64,
+    pub controls: Controls,
+    pub shuffle: bool,
+    /// 0 off, 1 current track, 2 whole list.
+    pub repeat: u8,
 }
 
 pub fn now_ms() -> i64 {
@@ -69,12 +87,15 @@ pub fn differs(a: &Playback, b: &Playback) -> bool {
     let expected = a.position + if a.playing { (b.sampled_at - a.sampled_at) as f64 / 1000.0 * a.rate } else { 0.0 };
     a.source != b.source
         || a.playing != b.playing
+        || a.controls != b.controls
+        || a.shuffle != b.shuffle
+        || a.repeat != b.repeat
         || a.track.title != b.track.title
         || a.track.artist != b.track.artist
         || a.track.artwork.is_some() != b.track.artwork.is_some()
         || (a.track.duration - b.track.duration).abs() > 0.5
-        || (expected - b.position).abs() > 0.35
-        || b.sampled_at - a.sampled_at > 2000
+        || (expected - b.position).abs() > 0.15
+        || b.sampled_at - a.sampled_at > 1000
 }
 
 impl MediaHub {
@@ -154,6 +175,27 @@ impl MediaHub {
     }
 }
 
+/// Sends a transport command to the player currently shown.
+pub fn command(app: &AppHandle, action: &str, value: f64) -> Result<(), String> {
+    if !matches!(action, "toggle" | "next" | "previous" | "seek" | "shuffle" | "repeat") || !value.is_finite() || value < 0.0 {
+        return Err(format!("unknown command {action}"));
+    }
+    let current = app.state::<MediaHub>().current().ok_or("no player")?;
+    if current.source.starts_with("browser:") {
+        app.state::<bridge::Bridge>().send(&current.source, action, value);
+        return Ok(());
+    }
+    #[cfg(windows)]
+    if let Some(id) = current.source.strip_prefix("windows:") {
+        return windows_smtc::control(id, action, value);
+    }
+    #[cfg(target_os = "macos")]
+    if let Some(player) = current.source.strip_prefix("mac:") {
+        return macos::control(player, action, value);
+    }
+    Err("this player cannot be controlled".into())
+}
+
 pub fn start(app: &AppHandle) {
     #[cfg(windows)]
     {
@@ -178,7 +220,7 @@ mod tests {
     use super::*;
 
     fn at(position: f64, sampled_at: i64, playing: bool) -> Playback {
-        Playback { source: "x:1".into(), source_name: "X".into(), track: Track::default(), playing, position, rate: 1.0, sampled_at }
+        Playback { source: "x:1".into(), playing, position, rate: 1.0, sampled_at, ..Default::default() }
     }
 
     #[test]

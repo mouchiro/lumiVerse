@@ -3,6 +3,7 @@
 @theme {
   --color-bg: var(--bg);
   --color-side: var(--side);
+  --color-card: var(--card);
   --color-raised: var(--raised);
   --color-fg: var(--fg);
   --color-muted: var(--muted);
@@ -13,17 +14,18 @@
   --radius-xl: 12px;
 }
 
-:root { --bg: #090a10; --side: #11131c; --raised: #171a25; --fg: #f5f5fa; --muted: #9296a8; --accent: #9b7cff; --line: rgba(255, 255, 255, 0.08); color-scheme: dark; }
-:root[data-theme="black"] { --bg: #000; --side: #07070a; --raised: #101016; }
-:root[data-theme="light"] { --bg: #f2f3f7; --side: #fff; --raised: #e8e9f0; --fg: #15161d; --muted: #555a6b; --accent: #5a3fd1; --line: rgba(0, 0, 0, 0.12); color-scheme: light; }
+:root { --bg: #0f100f; --side: #000; --card: #171917; --raised: #222521; --fg: #f4f6f1; --muted: #9a9e96; --accent: #dcf5c8; --line: rgba(255, 255, 255, 0.07); color-scheme: dark; }
+:root[data-theme="black"] { --bg: #070707; --card: #101110; --raised: #191b19; }
+:root[data-theme="light"] { --bg: #f7f8f5; --side: #e9ece5; --card: #fff; --raised: #e6e9e1; --fg: #171a15; --muted: #565c50; --accent: #3b6b22; --line: rgba(0, 0, 0, 0.1); color-scheme: light; }
 
-body { margin: 0; background: var(--bg); color: var(--fg); font-family: Inter, "Segoe UI", system-ui, sans-serif; overflow: hidden; }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: "Mona Sans Variable", Inter, "Segoe UI", system-ui, sans-serif; overflow: hidden; }
 html.overlay, html.overlay body { background: transparent; }
 
 @layer components {
-  .panel { @apply rounded-xl border border-line bg-side p-4; }
-  .btn { @apply inline-flex items-center gap-2 rounded-lg border border-line bg-raised px-3 py-1.5 text-sm hover:border-accent disabled:cursor-default disabled:opacity-40; }
-  .btn-primary { @apply inline-flex items-center gap-2 rounded-lg border border-accent bg-accent px-4 py-1.5 text-sm font-semibold text-bg hover:brightness-110 disabled:opacity-40; }
+  .panel { @apply rounded-2xl bg-card p-5; }
+  .display { font-stretch: 125%; font-weight: 800; letter-spacing: -0.015em; }
+  .btn { @apply inline-flex items-center gap-2 rounded-xl border border-transparent bg-raised px-3.5 py-2 text-sm hover:border-accent disabled:cursor-default disabled:opacity-40; }
+  .btn-primary { @apply inline-flex items-center justify-center gap-2 rounded-xl border border-accent bg-accent px-5 py-2 text-sm font-semibold text-bg hover:brightness-110 disabled:opacity-40; }
   .btn-icon { @apply inline-grid size-8 shrink-0 place-items-center rounded-md border border-transparent hover:border-line hover:bg-raised; }
   .input { @apply rounded-lg border border-line bg-raised px-2 py-1.5 text-sm text-fg; }
   .check { @apply size-4 accent-(--accent); }

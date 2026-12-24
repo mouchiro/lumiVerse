@@ -26,6 +26,31 @@ export interface OverlayState {
 
 let search: AbortController | null = null;
 
+export function songOffset(s: State = get()) {
+  return s.playback ? (s.settings.offsets[trackKey(s.playback.track)] ?? 0) : 0;
+}
+export const totalOffset = (s: State = get()) => songOffset(s) + s.settings.globalOffset;
+
+export function setSongOffset(value: number) {
+  const { playback, settings, set } = get();
+  if (playback) set({ offsets: { ...settings.offsets, [trackKey(playback.track)]: Math.round(value * 100) / 100 } });
+}
+
+/** The user clicked a line at the moment it is sung. */
+export function alignLine(start: number) {
+  const { lyrics, settings } = get();
+  if (lyrics) setSongOffset(clock.position() - lyrics.offset - settings.globalOffset - start);
+}
+
+let timedCache: [Lyrics, Lyrics] | null = null;
+/** Without exact word times, a whole line can be shown at once instead of guessing. */
+export function timedLyrics(lyrics: Lyrics | null, estimate: boolean): Lyrics | null {
+  if (!lyrics || estimate) return lyrics;
+  if (timedCache?.[0] !== lyrics)
+    timedCache = [lyrics, { ...lyrics, lines: lyrics.lines.map((l) => (l.exactWords ? l : { ...l, words: l.words.map((w) => ({ ...w, start: l.start })) })) }];
+  return timedCache[1];
+}
+
 export async function resolveLyrics(force = false) {
   const { playback, library, settings, saveLyrics } = get();
   search?.abort();
@@ -95,12 +120,21 @@ export function cycleStyle(step: number) {
   get().setLook({ styleId: nextStyle(settings.look.styleId, step, favorites, { mode: "sequential", favoritesOnly: false }) });
 }
 
+/** Opaque color on the whole screen, behind every other window. */
+export function hideWallpaper() {
+  const { settings, set, setLook } = get();
+  setLook({ backdrop: settings.look.backdrop ?? settings.look.palette.background });
+  set({ overlay: { ...settings.overlay, visible: true, fullscreen: true, desktop: true, alwaysOnTop: false, clickThrough: true, hideWhenIdle: false } });
+}
+
 export function runAction(action: Action) {
   const { settings, set, setGlow, go } = get();
   const overlay = settings.overlay;
   if (action === "toggle_lyrics") set({ overlay: { ...overlay, visible: !overlay.visible } });
   if (action === "next_style") cycleStyle(1);
   if (action === "previous_style") cycleStyle(-1);
+  if (action === "lyrics_earlier") setSongOffset(songOffset() - 0.2);
+  if (action === "lyrics_later") setSongOffset(songOffset() + 0.2);
   if (action === "toggle_glow") setGlow({ enabled: !settings.look.glow.enabled });
   if (action === "open_settings") { go("settings"); showSelf(); }
   if (action === "toggle_fullscreen") set({ overlay: { ...overlay, fullscreen: !overlay.fullscreen } });
@@ -134,8 +168,8 @@ export function overlayState(s: State = get()): OverlayState {
   const { settings } = s;
   return {
     playback: s.playback,
-    lyrics: s.lyrics,
-    offset: s.playback ? (settings.offsets[trackKey(s.playback.track)] ?? 0) : 0,
+    lyrics: timedLyrics(s.lyrics, settings.estimateWords),
+    offset: totalOffset(s),
     looks: Object.fromEntries(s.monitors.map((m) => [m.id, lookFor(settings.look, settings.displayMode === "single" ? undefined : s.profiles[m.id], s.palettes)])),
     message: overlayMessage(s.lyricsStatus, !!s.playback),
     hideWhenIdle: settings.overlay.hideWhenIdle,

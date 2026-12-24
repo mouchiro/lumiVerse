@@ -3,6 +3,7 @@ import { STYLES } from "../../engine/styles";
 import { useT, type Key } from "../../i18n";
 import { targetDisplays } from "../../state/controller";
 import { DEFAULT_PROFILE, useStore, type Bounds } from "../../state/store";
+import { Backdrop } from "../components/Backdrop";
 import { Panel, Select, Slider, Toggle } from "../components/controls";
 import { OverlayButton } from "./Home";
 
@@ -64,6 +65,7 @@ export function Displays() {
             })}
           </div>
         </Panel>
+        <Backdrop />
         <OverlaySettings />
       </div>
       {current && (

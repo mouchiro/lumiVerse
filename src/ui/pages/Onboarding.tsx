@@ -8,7 +8,7 @@ import { Preview } from "../components/Preview";
 import { Sources } from "./Sources";
 
 const STEPS = ["onb.welcome", "onb.music", "onb.display", "onb.preview", "onb.custom"] as const;
-const PICKS = ["glide", "stomp", "highlighter", "constellation", "prism", "portal"];
+const PICKS = ["glide", "stomp", "highlighter", "constellation", "prism", "fisheye"];
 
 export function Onboarding() {
   const t = useT();

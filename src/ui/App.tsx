@@ -1,5 +1,5 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { FileUp, Home as HomeIcon, Info, Minus, Monitor, Music, Palette, Play, Settings as Cog, Square, Type, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, FileUp, Home as HomeIcon, Info, Minus, Monitor, Music, Palette, Play, Settings as Cog, Square, Type, X } from "lucide-react";
 import { useEffect } from "react";
 import { useT } from "../i18n";
 import { native, os } from "../platform";
@@ -10,7 +10,7 @@ import { Colors } from "./pages/Colors";
 import { Displays } from "./pages/Displays";
 import { Home } from "./pages/Home";
 import { Import } from "./pages/Import";
-import { NowPlaying } from "./pages/NowPlaying";
+import { Player } from "./pages/Player";
 import { Onboarding } from "./pages/Onboarding";
 import { Settings } from "./pages/Settings";
 import { Sources } from "./pages/Sources";
@@ -27,30 +27,46 @@ function TopBar() {
   const status = useStore((s) => s.lyricsStatus);
   const win = () => getCurrentWindow();
   return (
-    <header data-tauri-drag-region className={`flex h-11 shrink-0 items-center gap-4 border-b border-line bg-side px-3 select-none ${os === "macos" ? "flex-row-reverse" : ""}`}>
-      <strong className="flex items-center gap-2 text-sm"><img src="/logo.png" alt="" className="size-5" />LumiVerse</strong>
-      <span data-tauri-drag-region className="min-w-0 flex-1 truncate text-xs text-muted">
+    <header data-tauri-drag-region className={`flex h-12 shrink-0 items-center gap-3 bg-side pr-2 pl-3 select-none ${os === "macos" ? "flex-row-reverse" : ""}`}>
+      <img src="/logo.png" alt="LumiVerse" className="mr-3 size-8" />
+      <button className="btn-icon text-muted" aria-label="Back" onClick={() => history.back()}><ChevronLeft size={18} /></button>
+      <button className="btn-icon text-muted" aria-label="Forward" onClick={() => history.forward()}><ChevronRight size={18} /></button>
+      <span data-tauri-drag-region className="min-w-0 flex-1 truncate text-center text-xs text-muted">
         {playback ? `${t(playback.playing ? "status.playing" : "status.paused")}: ${playback.track.title}` : t("home.nothing")}
         {status !== "idle" && playback && `  |  ${t(`status.${status}`)}`}
       </span>
-      <span className="flex items-center gap-2 text-xs">
-        <span className={`size-2 rounded-xs ${playback ? "bg-good" : "bg-muted"}`} />
+      <span className="flex items-center gap-2 text-xs text-muted">
+        <span className={`size-2 rounded-xs ${playback ? "bg-accent" : "bg-muted"}`} />
         {playback ? `${t("status.connected")}: ${playback.sourceName}` : t("status.disconnected")}
       </span>
       {native && (
         <span className="flex">
-          <button className="btn-icon" aria-label="Minimize" onClick={() => win().minimize()}><Minus size={14} /></button>
+          <button className="btn-icon" aria-label="Minimize" onClick={() => win().minimize()}><Minus size={15} /></button>
           <button className="btn-icon" aria-label="Maximize" onClick={() => win().toggleMaximize()}><Square size={12} /></button>
-          <button className="btn-icon" aria-label="Close" onClick={() => win().close()}><X size={14} /></button>
+          <button className="btn-icon" aria-label="Close" onClick={() => win().close()}><X size={15} /></button>
         </span>
       )}
     </header>
   );
 }
 
+/** Keeps the back and forward arrows in step with the visited pages. */
+function useHistory() {
+  const page = useStore((s) => s.page);
+  useEffect(() => {
+    if (history.state?.page !== page) history[history.state ? "pushState" : "replaceState"]({ page }, "");
+  }, [page]);
+  useEffect(() => {
+    const onPop = (e: PopStateEvent) => e.state?.page && useStore.getState().go(e.state.page);
+    addEventListener("popstate", onPop);
+    return () => removeEventListener("popstate", onPop);
+  }, []);
+}
+
 export function App() {
   const t = useT();
   const { ready, settings, page, error, go } = useStore();
+  useHistory();
 
   useEffect(() => {
     document.documentElement.dataset.theme = settings.theme;
@@ -83,18 +99,18 @@ export function App() {
       {!settings.onboarded ? (
         <main className="flex-1 overflow-y-auto"><Onboarding /></main>
       ) : (
-        <div className="flex min-h-0 flex-1">
-          <nav className="w-52 shrink-0 space-y-0.5 border-r border-line bg-side p-2">
+        <div className="flex min-h-0 flex-1 bg-side">
+          <nav className="flex w-16 shrink-0 flex-col items-center gap-1.5 overflow-y-auto py-2">
             {NAV.map(([id, Icon]) => (
-              <button key={id} aria-current={name === id ? "page" : undefined} onClick={() => go(id)}
-                className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm ${name === id ? "bg-raised text-fg" : "text-muted hover:text-fg"}`}>
-                <Icon size={16} className={name === id ? "text-accent" : ""} /> {t(`nav.${id}`)}
+              <button key={id} aria-current={name === id ? "page" : undefined} aria-label={t(`nav.${id}`)} title={t(`nav.${id}`)} onClick={() => go(id)}
+                className={`grid size-11 shrink-0 place-items-center rounded-xl ${name === id ? "bg-raised text-fg" : "text-muted hover:text-fg"}`}>
+                <Icon size={21} />
               </button>
             ))}
           </nav>
-          <main className="min-w-0 flex-1 overflow-y-auto p-5">
+          <main className={`mr-2 mb-2 min-w-0 flex-1 overflow-y-auto rounded-2xl bg-bg ${name === "now" ? "" : "p-6"}`}>
             {name === "home" && <Home />}
-            {name === "now" && <NowPlaying />}
+            {name === "now" && <Player />}
             {name === "styles" && <Styles />}
             {name === "colors" && <Colors />}
             {name === "displays" && <Displays />}

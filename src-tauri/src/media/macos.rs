@@ -1,6 +1,6 @@
 //! Spotify and Apple Music through their AppleScript dictionaries.
 
-use super::{now_ms, MediaHub, Playback, Track};
+use super::{now_ms, Controls, MediaHub, Playback, Track};
 use base64::Engine;
 use std::{process::Command, thread, time::Duration};
 use tauri::{AppHandle, Manager};
@@ -52,6 +52,20 @@ fn music_artwork() -> Option<String> {
     Some(format!("data:{mime};base64,{}", base64::engine::general_purpose::STANDARD.encode(bytes)))
 }
 
+pub fn control(player: &str, action: &str, value: f64) -> Result<(), String> {
+    if !matches!(player, "Spotify" | "Music") {
+        return Err("unknown player".into());
+    }
+    let verb = match action {
+        "toggle" => "playpause".to_string(),
+        "next" => "next track".to_string(),
+        "previous" => "previous track".to_string(),
+        "seek" => format!("set player position to {}", value.round() as i64),
+        _ => return Err("not supported by this player".into()),
+    };
+    osascript(&format!("tell application \"{player}\" to {verb}")).map(|_| ())
+}
+
 pub fn run(app: AppHandle) {
     let hub = app.state::<MediaHub>();
     let mut cover: (String, Option<String>) = Default::default();
@@ -84,6 +98,8 @@ pub fn run(app: AppHandle) {
                         rate: 1.0,
                         // Midpoint of the script call approximates when the position was read.
                         sampled_at: (started + now_ms()) / 2,
+                        controls: Controls { toggle: true, next: true, previous: true, seek: true, ..Default::default() },
+                        ..Default::default()
                     });
                 }
                 Err(e) => hub.set_error(player, Some(e)),

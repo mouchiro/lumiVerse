@@ -1,3 +1,4 @@
+import { STYLES } from "../engine/styles";
 import { create } from "zustand";
 import { ANIMATION, DEFAULT_LOOK, DEFAULT_PRESETS, GLOW, PALETTES, TYPOGRAPHY, type PresetConfig } from "../core/defaults";
 import { isHex, type ColorMode } from "../core/color";
@@ -20,7 +21,8 @@ export interface Switching {
 export interface Shortcut { keys: string; enabled: boolean }
 export const SHORTCUT_DEFAULTS = {
   toggle_lyrics: "Ctrl+Shift+L", next_style: "Ctrl+Shift+Right", previous_style: "Ctrl+Shift+Left",
-  toggle_glow: "Ctrl+Shift+G", open_settings: "Ctrl+Shift+S", toggle_fullscreen: "F11", hide_window: "Escape",
+  toggle_glow: "Ctrl+Shift+G",
+  lyrics_earlier: "Ctrl+Shift+Up", lyrics_later: "Ctrl+Shift+Down", open_settings: "Ctrl+Shift+S", toggle_fullscreen: "F11", hide_window: "Escape",
 };
 export type Action = keyof typeof SHORTCUT_DEFAULTS;
 
@@ -33,6 +35,9 @@ export interface Settings {
   switching: Switching;
   onlineLyrics: boolean;
   offsets: Record<string, number>;
+  /** Seconds applied to every song, positive delays. */
+  globalOffset: number;
+  estimateWords: boolean; playerView: "wordly" | "liner";
   songPresets: Record<string, string>;
   autoLoadPresets: boolean;
   preferredSource: string | null;
@@ -53,7 +58,7 @@ export const DEFAULT_SETTINGS: Settings = {
   lang: navigator.language.startsWith("fr") ? "fr" : "en",
   theme: "dark", onboarded: false, look: DEFAULT_LOOK, colorMode: "manual",
   switching: { mode: "off", every: "song", lines: 8, favoritesOnly: false, transition: "fade" },
-  onlineLyrics: true, offsets: {}, songPresets: {}, autoLoadPresets: true,
+  onlineLyrics: true, offsets: {}, globalOffset: 0, estimateWords: true, playerView: "liner", songPresets: {}, autoLoadPresets: true,
   preferredSource: null, disabledSources: [],
   displayMode: "single", singleDisplay: null,
   overlay: { visible: false, clickThrough: true, alwaysOnTop: true, desktop: false, hideWhenIdle: true, fullscreen: false },
@@ -179,6 +184,8 @@ export const useStore = create<State>((set, get) => {
       if (raw) {
         try { settings = validate(DEFAULT_SETTINGS, JSON.parse(raw)); } catch (e) { get().fail(e); }
       }
+      // Styles can be removed between versions.
+      if (!STYLES.some((s) => s.id === settings.look.styleId)) settings = { ...settings, look: { ...settings.look, styleId: "glide" } };
       let stored = presets.map(presetFromRow).filter(Boolean) as PresetConfig[];
       if (!rows.some((r) => r.key === "seeded")) {
         stored = DEFAULT_PRESETS;
@@ -194,7 +201,7 @@ export const useStore = create<State>((set, get) => {
         palettes: [...PALETTES, ...(palettes.map(paletteFromRow).filter(Boolean) as Palette[])],
         presets: stored,
         library: lyrics.map(lyricsFromRow),
-        favorites: favorites.filter((f) => f.type === "style").map((f) => f.item_id),
+        favorites: favorites.filter((f) => f.type === "style" && STYLES.some((s) => s.id === f.item_id)).map((f) => f.item_id),
         profiles: parsedProfiles,
         page: settings.restoreSession ? settings.lastPage : "home",
       });

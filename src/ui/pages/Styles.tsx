@@ -1,3 +1,4 @@
+import { Halo } from "../components/Halo";
 import { useState } from "react";
 import { CATEGORIES, paramsFor, styleById, STYLES } from "../../engine/styles";
 import { useT } from "../../i18n";
@@ -33,6 +34,7 @@ export function Styles() {
       </div>
       <div className="space-y-4 xl:sticky xl:top-0">
         <Preview />
+        <Halo className="" />
         <Panel title={`${t("styles.params")}: ${style.name}`}>
           {style.params.map((p) => (
             <Slider key={p.key} label={t(`param.${p.key}`)} value={values[p.key]} min={p.min} max={p.max} step={p.step}

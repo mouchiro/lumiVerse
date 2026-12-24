@@ -3,30 +3,6 @@ import { amount, size, spread, tilt, type StyleDef } from "./types";
 
 export const dynamic: StyleDef[] = [
   {
-    id: "ship", name: "Ship", category: "Dynamic", params: [size(), amount()],
-    draw(f) {
-      const a = f.params.amount * f.look.animation.intensity;
-      const drift = (f.t - f.line.start) * 14 * f.unit - 30 * f.unit;
-      for (const p of layout(f, f.unit * 76 * f.params.size)) {
-        const phase = p.x / (210 * f.unit) - f.clock * 2;
-        const rise = (1 - easeOut(p.word.in)) * f.h * 0.14;
-        at(f, p.x + drift, p.y + Math.sin(phase) * 24 * a * f.unit + rise, () => {
-          font(f, p.size);
-          text(f, p.text, 0, 0, { color: colorFor(f, p.word), alpha: p.word.in });
-        }, Math.cos(phase) * 0.09 * a);
-      }
-      f.ctx.strokeStyle = f.look.palette.secondary;
-      f.ctx.lineWidth = 2 * f.unit;
-      for (let r = 0; r < 3; r++) {
-        f.ctx.globalAlpha = 0.35 - r * 0.1;
-        f.ctx.beginPath();
-        for (let x = 0; x <= f.w; x += 16) f.ctx.lineTo(x, f.h * (0.8 + r * 0.05) + Math.sin(x / 120 + f.clock * (2 - r * 0.4)) * 12 * a * f.unit);
-        f.ctx.stroke();
-      }
-      f.ctx.globalAlpha = 1;
-    },
-  },
-  {
     id: "recoil", name: "Recoil", category: "Dynamic", params: [size(), amount()],
     draw(f) {
       const current = [...f.words].reverse().find((w) => w.started);

@@ -18,15 +18,15 @@ const settle = () => new Promise((r) => setTimeout(r, 300));
 beforeEach(async () => { mem.clear(); await s().load(); });
 
 describe("styles", () => {
-  it("ships 31 distinct implementations", () => {
-    expect(STYLES).toHaveLength(31);
+  it("ships 33 distinct implementations", () => {
+    expect(STYLES).toHaveLength(33);
     expect(STYLES.every(Boolean)).toBe(true);
-    expect(new Set(STYLES.map((x) => x.id)).size).toBe(31);
+    expect(new Set(STYLES.map((x) => x.id)).size).toBe(33);
     expect(new Set(STYLES.map((x) => x.draw)).size).toBeGreaterThanOrEqual(28);
   });
   it("switches in order and at random within favorites", () => {
-    expect(nextStyle("ship", 1, [], { mode: "sequential", favoritesOnly: false })).toBe("mosaic");
-    expect(nextStyle("ship", -1, [], { mode: "sequential", favoritesOnly: false })).toBe("portal");
+    expect(nextStyle("mosaic", 1, [], { mode: "sequential", favoritesOnly: false })).toBe("warp");
+    expect(nextStyle("mosaic", -1, [], { mode: "sequential", favoritesOnly: false })).toBe("starfield");
     expect(nextStyle("echo", 1, ["echo", "iris"], { mode: "random", favoritesOnly: true })).toBe("iris");
   });
 });
@@ -75,5 +75,18 @@ describe("presets and settings", () => {
     await s().restore(data);
     expect(s().favorites).toEqual(["echo"]);
     expect(s().library[0].title).toBe("T");
+  });
+});
+
+describe("click to sync", () => {
+  it("shows the clicked line at the current playback position", async () => {
+    const { alignLine, totalOffset } = await import("../src/state/controller");
+    const { lyricTime } = await import("../src/core/sync");
+    const { sample } = await import("../src/core/sample");
+    const lyrics = sample("medium", true);
+    const track = { title: "T", artist: "A", album: "", duration: 100 };
+    useStore.setState({ lyrics, playback: { track } as never });
+    alignLine(lyrics.lines[2].start);
+    expect(lyricTime(lyrics, 0, totalOffset())).toBeCloseTo(lyrics.lines[2].start, 1);
   });
 });

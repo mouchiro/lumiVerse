@@ -8,6 +8,8 @@ import { saveFile } from "../../platform";
 import { applyColorMode } from "../../state/controller";
 import { paletteFromRow, paletteToRow, uid, useStore } from "../../state/store";
 import { ColorInput, FileButton, Panel, Select, Slider, Toggle } from "../components/controls";
+import { Backdrop } from "../components/Backdrop";
+import { Halo } from "../components/Halo";
 import { Preview } from "../components/Preview";
 
 export function Colors() {
@@ -41,6 +43,22 @@ export function Colors() {
 
   return (
     <div className="grid items-start gap-4 xl:grid-cols-2">
+      <Halo />
+      <Backdrop />
+      <Panel className="xl:col-span-2" title={t("colors.gallery")}>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {palettes.map((p) => (
+            <button key={p.id} aria-pressed={palette.id === p.id} onClick={() => { set({ colorMode: "manual" }); setLook({ palette: p }); }}
+              className={`flex h-20 flex-col justify-between rounded-xl border p-2 text-left ${palette.id === p.id ? "border-accent" : "border-line"}`} style={{ background: p.background }}>
+              <span className="text-lg font-bold" style={{ color: p.highlight }}>Aa <span style={{ color: p.primary }}>Aa</span></span>
+              <span className="flex items-center justify-between text-xs text-white">
+                {p.name}
+                <span className="flex gap-1">{[p.primary, p.highlight, p.secondary].map((c, i) => <span key={i} className="size-3 rounded-full" style={{ background: c }} />)}</span>
+              </span>
+            </button>
+          ))}
+        </div>
+      </Panel>
       <div className="space-y-4">
         <Panel title={`${t("colors.saved")} (${custom.length}/20)`} actions={
           <>

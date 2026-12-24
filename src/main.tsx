@@ -1,4 +1,5 @@
 import { createRoot } from "react-dom/client";
+import "@fontsource-variable/mona-sans/wdth.css";
 import "./styles.css";
 import { startController } from "./state/controller";
 import { App } from "./ui/App";
