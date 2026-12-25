@@ -1,7 +1,7 @@
 export interface Word { text: string; start: number; end: number }
 export interface Line { start: number; end: number; text: string; words: Word[]; exactWords: boolean }
 export interface Lyrics { lines: Line[]; synced: boolean; offset: number; title?: string; artist?: string; duration?: number }
-export type LyricFormat = "lrc" | "yrc" | "srt" | "vtt" | "json";
+export type LyricFormat = "lrc" | "yrc" | "srt" | "vtt" | "json" | "ttml" | "yaml";
 
 export interface Track {
   title: string;

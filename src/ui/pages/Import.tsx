@@ -97,7 +97,7 @@ export function Import({ id }: { id?: string }) {
         onDrop={(e) => { e.preventDefault(); setOver(false); const f = e.dataTransfer.files[0]; if (f) open(f); }}>
         <Upload size={18} />
         <span className="text-sm">{t("import.drop")}</span>
-        <FileButton accept=".lrc,.yrc,.srt,.vtt,.json" className="btn-primary ml-auto" onFile={open}>{t("act.browse")}</FileButton>
+        <FileButton accept=".lrc,.yrc,.srt,.vtt,.json,.ttml,.yaml" className="btn-primary ml-auto" onFile={open}>{t("act.browse")}</FileButton>
         <p className="w-full text-xs text-muted">{t("import.local")}</p>
       </div>
       {error && <p role="alert" className="text-sm text-bad">{error}</p>}

@@ -76,7 +76,7 @@ function Lyrics() {
   return (
     <Panel>
       <Slider label={t("sync.global")} value={settings.globalOffset} min={-2} max={2} step={0.05} onChange={(globalOffset) => set({ globalOffset })} />
-      <Toggle label={t("sync.estimate")} checked={settings.estimateWords} onChange={(estimateWords) => set({ estimateWords })} />
+      <Toggle label={t("sync.estimate")} checked={settings.guessWords} onChange={(guessWords) => set({ guessWords })} />
       <Toggle label={t("set.online")} checked={settings.onlineLyrics} onChange={(onlineLyrics) => set({ onlineLyrics })} />
       <Field label={`${t("set.cache")}: ${library.filter((l) => l.source !== "import").length}`}>
         <button className="btn" onClick={clearCache}>{t("set.clearCache")}</button>

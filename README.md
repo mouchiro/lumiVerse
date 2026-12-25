@@ -12,7 +12,11 @@ La page « Lecteur » affiche la pochette, les paroles qui se remplissent lettre
 | Extension navigateur | boutons du site, non testés sur les vrais sites | oui sauf Spotify Web | non |
 | macOS (Spotify, Music) | oui, jamais testé | oui, jamais testé | non |
 
-LumiVerse ne lit pas de fichiers lui-même : il pilote le lecteur que vous utilisez. Il n'y a pas de réglage du volume. Le rythme lettre par lettre est estimé quand les paroles n'ont que des temps par ligne.
+LumiVerse ne lit pas de fichiers lui-même : il pilote le lecteur que vous utilisez. Il n'y a pas de réglage du volume. Voir « Synchronisation mot par mot » pour le rythme des paroles.
+
+## Interface
+
+La fenêtre s'ouvre agrandie. Le repère de la barre latérale glisse vers l'onglet choisi, et la page part vers le haut dans un flou avant que la suivante arrive par le bas. Ces mouvements sont coupés si le système demande de réduire les animations.
 
 ## Vues du lecteur
 
@@ -28,7 +32,15 @@ Le style « Fisheye » affiche le mot chanté en grand et les mots précédents 
 
 - Dans « Lecteur », cliquez sur une ligne au moment exact où vous l'entendez. Le réglage est gardé pour ce morceau.
 - Les boutons de réglage fin ou Ctrl+Shift+Haut (plus tôt) et Ctrl+Shift+Bas (plus tard) ajustent par petits pas.
-- « Réglages », section paroles : décalage global pour tous les morceaux (utile avec un casque Bluetooth) et affichage de la ligne entière quand les temps des mots ne sont qu'estimés.
+- « Réglages », section paroles : décalage global pour tous les morceaux (utile avec un casque Bluetooth) et, en option désactivée par défaut, un rythme deviné pour les morceaux sans temps par mot.
+
+## Synchronisation mot par mot
+
+LumiVerse cherche d'abord des paroles dont chaque mot a son propre temps : LRCLIB (format Lyricsfile), puis Better Lyrics (TTML, better-lyrics.boidu.dev). Le titre, l'artiste, l'album et la durée du morceau sont envoyés à ces services quand la recherche en ligne est activée.
+
+Tous les morceaux n'ont pas de temps par mot. Sans eux, la ligne s'allume en entier au bon moment : aucun rythme n'est inventé. La mention sous les paroles indique le cas. Sans clé, Better Lyrics ne répond que pour les morceaux déjà dans son cache.
+
+Vous pouvez aussi importer un fichier `.ttml`, `.yaml` (Lyricsfile), `.yrc` ou un LRC avec temps par mot.
 
 ## Fond uni
 
@@ -38,7 +50,7 @@ Dans « Palettes de couleurs » ou « Écrans », choisissez une couleur puis «
 
 ### Windows 10 et 11
 
-1. Lancez `LumiVerse_1.4.0_x64-setup.exe`.
+1. Lancez `LumiVerse_1.6.0_x64-setup.exe`.
 2. L'installateur n'est pas signé : si SmartScreen s'affiche, choisissez "Informations complémentaires" puis "Exécuter quand même".
 3. WebView2 est téléchargé par l'installateur s'il manque.
 
@@ -74,13 +86,13 @@ Raccourcis globaux par défaut : `Ctrl+Shift+L` (paroles), `Ctrl+Shift+Droite/Ga
 | Sessions média Windows | Compilées, **non testées** |
 | Version macOS | **Ni compilée ni testée** |
 | Extension sur les vrais sites | **Non testée**, les sites peuvent changer leur page |
-| Recherche LRCLIB | Testée avec des réponses simulées, **pas en ligne** |
+| Recherche LRCLIB et Better Lyrics | Testée avec des réponses simulées, **pas en ligne** |
 | Plusieurs écrans, 60 images par seconde, longues sessions | **Non testés** |
 
 ## Limites connues
 
 - Pas de mise à jour automatique : installez la nouvelle version par dessus.
-- Les paroles en ligne ont presque toujours un temps par ligne. Le rythme des mots est alors estimé.
+- Beaucoup de paroles en ligne n'ont qu'un temps par ligne. La ligne est alors affichée en entier.
 - Sans paroles correspondant au titre, à l'artiste et à la durée (à 4 s près), rien n'est inventé.
 - La lueur entoure la fenêtre des paroles. Activez "Plein écran" pour entourer l'écran.
 - Les 33 styles sont des créations originales. Les 31 premiers portent les noms demandés, les 8 ajoutés en 1.1 s'inspirent des mises en page vues dans la galerie VoxelVerse sans les reproduire.

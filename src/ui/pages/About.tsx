@@ -7,7 +7,7 @@ export function About() {
     <Panel className="max-w-2xl">
       <h1 className="mb-2 text-2xl font-bold">LumiVerse</h1>
       <p className="mb-3 text-sm">{t("about.text")}</p>
-      <p className="mb-1 text-sm text-muted">{t("about.version")} 1.4.0</p>
+      <p className="mb-1 text-sm text-muted">{t("about.version")} 1.6.0</p>
       <p className="text-sm text-muted">{t("about.updates")}</p>
     </Panel>
   );

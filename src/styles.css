@@ -14,6 +14,8 @@
   --radius-xl: 12px;
 }
 
+/* Shared by every interface transition. */
+:root { --ease-premium: cubic-bezier(0.16, 1, 0.3, 1); }
 :root { --bg: #0f100f; --side: #000; --card: #171917; --raised: #222521; --fg: #f4f6f1; --muted: #9a9e96; --accent: #dcf5c8; --line: rgba(255, 255, 255, 0.07); color-scheme: dark; }
 :root[data-theme="black"] { --bg: #070707; --card: #101110; --raised: #191b19; }
 :root[data-theme="light"] { --bg: #f7f8f5; --side: #e9ece5; --card: #fff; --raised: #e6e9e1; --fg: #171a15; --muted: #565c50; --accent: #3b6b22; --line: rgba(0, 0, 0, 0.1); color-scheme: light; }
@@ -22,7 +24,13 @@ body { margin: 0; background: var(--bg); color: var(--fg); font-family: "Mona Sa
 html.overlay, html.overlay body { background: transparent; }
 
 @layer components {
-  .panel { @apply rounded-2xl bg-card p-5; }
+  .panel { @apply rounded-2xl border border-line bg-card p-5; }
+  .nav-item { @apply relative grid size-11 shrink-0 place-items-center rounded-xl text-muted hover:text-fg aria-[current=page]:text-fg; }
+  .nav-item svg { transition: transform 0.35s var(--ease-premium); }
+  .nav-item:hover svg { transform: translateY(-2px); }
+  .nav-item[aria-current="page"] svg { transform: translateX(2px); }
+  .nav-marker { @apply pointer-events-none absolute top-0 left-0 size-11 rounded-xl border border-line bg-raised; transition: transform 0.45s var(--ease-premium); }
+  .nav-marker::before { content: ""; @apply absolute top-3 bottom-3 -left-px w-0.5 bg-accent; }
   .display { font-stretch: 125%; font-weight: 800; letter-spacing: -0.015em; }
   .btn { @apply inline-flex items-center gap-2 rounded-xl border border-transparent bg-raised px-3.5 py-2 text-sm hover:border-accent disabled:cursor-default disabled:opacity-40; }
   .btn-primary { @apply inline-flex items-center justify-center gap-2 rounded-xl border border-accent bg-accent px-5 py-2 text-sm font-semibold text-bg hover:brightness-110 disabled:opacity-40; }
@@ -33,6 +41,8 @@ html.overlay, html.overlay body { background: transparent; }
   .spinner { @apply size-6 animate-spin rounded-full border-2 border-line border-t-accent; }
 }
 
+.btn, .btn-primary, .btn-icon, .nav-item { transition-property: color, background-color, border-color, filter, opacity; transition-duration: 0.2s; }
+* { scrollbar-width: thin; scrollbar-color: var(--raised) transparent; }
 input[type="range"] { accent-color: var(--accent); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-@media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation: none; } .nav-marker, .nav-item svg { transition: none; } }

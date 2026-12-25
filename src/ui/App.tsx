@@ -1,6 +1,7 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { ChevronLeft, ChevronRight, FileUp, Home as HomeIcon, Info, Minus, Monitor, Music, Palette, Play, Settings as Cog, Square, Type, X } from "lucide-react";
 import { useEffect } from "react";
+import { PageTransition } from "./components/PageTransition";
 import { useT } from "../i18n";
 import { native, os } from "../platform";
 import { runAction } from "../state/controller";
@@ -85,7 +86,8 @@ export function App() {
 
   if (!ready) return <div className="grid h-screen place-items-center text-muted" role="status"><span className="spinner" /></div>;
 
-  const [name, arg] = page.split(/:(.*)/s);
+  const name = page.split(":")[0];
+  const active = NAV.findIndex(([id]) => id === name);
   return (
     <div className="flex h-screen flex-col">
       <TopBar />
@@ -100,25 +102,35 @@ export function App() {
         <main className="flex-1 overflow-y-auto"><Onboarding /></main>
       ) : (
         <div className="flex min-h-0 flex-1 bg-side">
-          <nav className="flex w-16 shrink-0 flex-col items-center gap-1.5 overflow-y-auto py-2">
-            {NAV.map(([id, Icon]) => (
-              <button key={id} aria-current={name === id ? "page" : undefined} aria-label={t(`nav.${id}`)} title={t(`nav.${id}`)} onClick={() => go(id)}
-                className={`grid size-11 shrink-0 place-items-center rounded-xl ${name === id ? "bg-raised text-fg" : "text-muted hover:text-fg"}`}>
-                <Icon size={21} />
-              </button>
-            ))}
+          <nav className="w-16 shrink-0 overflow-y-auto py-2">
+            <div className="relative mx-auto flex w-11 flex-col gap-1.5">
+              {active >= 0 && <span aria-hidden className="nav-marker" style={{ transform: `translateY(${active * 50}px)` }} />}
+              {NAV.map(([id, Icon]) => (
+                <button key={id} aria-current={name === id ? "page" : undefined} aria-label={t(`nav.${id}`)} title={t(`nav.${id}`)} onClick={() => go(id)}
+                  className="nav-item">
+                  <Icon size={21} />
+                </button>
+              ))}
+            </div>
           </nav>
-          <main className={`mr-2 mb-2 min-w-0 flex-1 overflow-y-auto rounded-2xl bg-bg ${name === "now" ? "" : "p-6"}`}>
-            {name === "home" && <Home />}
-            {name === "now" && <Player />}
-            {name === "styles" && <Styles />}
-            {name === "colors" && <Colors />}
-            {name === "displays" && <Displays />}
-            {name === "sources" && <Sources />}
-            {name === "import" && <Import key={arg ?? ""} id={arg} />}
-            {name === "settings" && <Settings />}
-            {name === "about" && <About />}
-          </main>
+          <PageTransition page={page} className={(shown) => `mr-2 mb-2 min-w-0 flex-1 overflow-x-hidden overflow-y-auto rounded-2xl border border-line bg-bg ${shown === "now" ? "" : "p-6"}`}>
+            {(shown) => {
+              const [view, arg] = shown.split(/:(.*)/s);
+              return (
+                <>
+                  {view === "home" && <Home />}
+                  {view === "now" && <Player />}
+                  {view === "styles" && <Styles />}
+                  {view === "colors" && <Colors />}
+                  {view === "displays" && <Displays />}
+                  {view === "sources" && <Sources />}
+                  {view === "import" && <Import key={arg ?? ""} id={arg} />}
+                  {view === "settings" && <Settings />}
+                  {view === "about" && <About />}
+                </>
+              );
+            }}
+          </PageTransition>
         </div>
       )}
     </div>

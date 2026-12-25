@@ -45,7 +45,7 @@ export function Preview({ look, live = false, lyrics: custom, onTime }: { look?:
     if (source === "live" && !custom) {
       const message = overlayMessage(s.lyricsStatus, !!s.playback);
       const offset = totalOffset(s);
-      const shownLyrics = timedLyrics(s.lyrics, s.settings.estimateWords);
+      const shownLyrics = timedLyrics(s.lyrics, s.settings.guessWords);
       return { look: solid, lyrics: shownLyrics, time: s.lyrics ? lyricTime(s.lyrics, clock.position(), offset) : 0, message: message ?? undefined };
     }
     return { look: solid, lyrics, time: lyricTime(lyrics, timeline.current.at) };

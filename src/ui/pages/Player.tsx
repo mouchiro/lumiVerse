@@ -70,7 +70,7 @@ function Transport() {
 /** Large scrolling lyrics where the sung line fills letter by letter. */
 function Lyrics({ align, view }: { align: boolean; view: "wordly" | "liner" }) {
   const lyrics = useStore((s) => s.lyrics);
-  const estimate = useStore((s) => s.settings.estimateWords);
+  const estimate = useStore((s) => s.settings.guessWords);
   const canSeek = useStore((s) => !!s.playback?.controls?.seek);
   const [index, setIndex] = useState(-1);
   const box = useRef<HTMLDivElement>(null);
@@ -210,7 +210,7 @@ export function Player() {
               ? <Lyrics key={settings.playerView} align={align} view={settings.playerView} />
               : <div className="grid h-full place-items-center"><Empty>{t(!playback ? "status.noPlayer" : lyricsStatus === "loading" ? "status.loading" : lyricsStatus === "offline" ? "status.offline" : "status.missing")}</Empty></div>}
           </div>
-          {lyrics && <p className="pt-2 text-right text-xs text-muted">{t(lyrics.lines.every((l) => l.exactWords) ? "now.exact" : "now.estimated")}. {t("now.source")}: {lyricsSource}</p>}
+          {lyrics && <p className="pt-2 text-right text-xs text-muted">{t(lyrics.lines.every((l) => l.exactWords) ? "now.exact" : lyrics.lines.some((l) => l.exactWords) ? "now.partial" : settings.guessWords ? "now.estimated" : "now.lineOnly")}. {t("now.source")}: {lyricsSource}</p>}
         </section>
       </div>
     </div>

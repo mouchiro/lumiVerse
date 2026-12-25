@@ -13,7 +13,11 @@ const errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
 page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
 const shot = (name) => page.screenshot({ path: `${out}/${name}.png` });
-const nav = (name) => page.locator("nav").getByRole("button", { name, exact: true }).click();
+const nav = async (name) => {
+  await page.locator("nav").getByRole("button", { name, exact: true }).click();
+  // The next page only appears once the previous one has animated out.
+  await page.waitForTimeout(900);
+};
 
 await page.route("https://lrclib.net/**", (r) => r.abort());
 await page.goto("http://localhost:4173");

@@ -37,7 +37,7 @@ export interface Settings {
   offsets: Record<string, number>;
   /** Seconds applied to every song, positive delays. */
   globalOffset: number;
-  estimateWords: boolean; playerView: "wordly" | "liner";
+  guessWords: boolean; playerView: "wordly" | "liner";
   songPresets: Record<string, string>;
   autoLoadPresets: boolean;
   preferredSource: string | null;
@@ -58,7 +58,7 @@ export const DEFAULT_SETTINGS: Settings = {
   lang: navigator.language.startsWith("fr") ? "fr" : "en",
   theme: "dark", onboarded: false, look: DEFAULT_LOOK, colorMode: "manual",
   switching: { mode: "off", every: "song", lines: 8, favoritesOnly: false, transition: "fade" },
-  onlineLyrics: true, offsets: {}, globalOffset: 0, estimateWords: true, playerView: "liner", songPresets: {}, autoLoadPresets: true,
+  onlineLyrics: true, offsets: {}, globalOffset: 0, guessWords: false, playerView: "liner", songPresets: {}, autoLoadPresets: true,
   preferredSource: null, disabledSources: [],
   displayMode: "single", singleDisplay: null,
   overlay: { visible: false, clickThrough: true, alwaysOnTop: true, desktop: false, hideWhenIdle: true, fullscreen: false },

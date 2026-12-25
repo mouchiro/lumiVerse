@@ -1,5 +1,5 @@
 import { autoPalette, dominantColors, type ColorMode } from "../core/color";
-import { lrclib, searchAll, trackKey } from "../core/providers";
+import { lrclib, searchAll, trackKey, betterLyrics, hasWordTiming } from "../core/providers";
 import { lineIndexAt, lyricTime, PlaybackClock } from "../core/sync";
 import type { Look, Lyrics, Playback } from "../core/types";
 import { broadcast, call, native, on, type Display } from "../platform";
@@ -8,7 +8,10 @@ import { lookFor, nextStyle } from "./looks";
 import { DEFAULT_PROFILE, savedFor, useStore, type Action, type State } from "./store";
 
 export const clock = new PlaybackClock();
-const providers = [lrclib()];
+const providers = [lrclib(), betterLyrics()];
+const isOnline = (source?: string) => providers.some((p) => p.id === source);
+/** Songs already re-searched for word timing since the app started. */
+const upgradeTried = new Set<string>();
 const get = () => useStore.getState();
 
 export interface OverlayState {
@@ -47,7 +50,7 @@ let timedCache: [Lyrics, Lyrics] | null = null;
 export function timedLyrics(lyrics: Lyrics | null, estimate: boolean): Lyrics | null {
   if (!lyrics || estimate) return lyrics;
   if (timedCache?.[0] !== lyrics)
-    timedCache = [lyrics, { ...lyrics, lines: lyrics.lines.map((l) => (l.exactWords ? l : { ...l, words: l.words.map((w) => ({ ...w, start: l.start })) })) }];
+    timedCache = [lyrics, { ...lyrics, lines: lyrics.lines.map((l) => (l.exactWords ? l : { ...l, words: l.words.map((w) => ({ ...w, start: l.start, end: l.start + 0.25 })) })) }];
   return timedCache[1];
 }
 
@@ -57,8 +60,13 @@ export async function resolveLyrics(force = false) {
   if (!playback) return useStore.setState({ lyrics: null, lyricsStatus: "idle" });
   const track = playback.track;
   const saved = savedFor(library, track);
-  if (saved && !(force && library.find((l) => l.id === trackKey(track))?.source === "lrclib"))
-    return useStore.setState({ lyrics: saved, lyricsStatus: "found", lyricsSource: library.find((l) => l.id === trackKey(track))!.source });
+  const source = library.find((l) => l.id === trackKey(track))?.source;
+  if (saved && !(force && isOnline(source))) {
+    useStore.setState({ lyrics: saved, lyricsStatus: "found", lyricsSource: source });
+    // Lyrics cached with line timing only are searched once more for word timing.
+    if (settings.onlineLyrics && isOnline(source) && !hasWordTiming(saved) && !upgradeTried.has(trackKey(track))) upgrade(track);
+    return;
+  }
   if (!settings.onlineLyrics) return useStore.setState({ lyrics: null, lyricsStatus: "missing" });
   useStore.setState({ lyrics: null, lyricsStatus: "loading" });
   const request = (search = new AbortController());
@@ -68,11 +76,27 @@ export async function resolveLyrics(force = false) {
     if (search !== request) return;
     if (!found) return useStore.setState({ lyricsStatus: "missing" });
     useStore.setState({ lyrics: found.lyrics, lyricsStatus: "found", lyricsSource: found.source });
-    await saveLyrics(found.lyrics, { title: track.title, artist: track.artist, duration: track.duration, format: "lrc", source: found.source });
+    await saveLyrics(found.lyrics, { title: track.title, artist: track.artist, duration: track.duration, format: "json", source: found.source });
   } catch (e) {
     if (search !== request) return;
     console.warn("lyrics search failed", e);
     useStore.setState({ lyricsStatus: "offline" });
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+async function upgrade(track: Playback["track"]) {
+  upgradeTried.add(trackKey(track));
+  const request = (search = new AbortController());
+  const timeout = setTimeout(() => request.abort("timeout"), 12000);
+  try {
+    const found = await searchAll(providers, track, request.signal);
+    if (search !== request || !found || !hasWordTiming(found.lyrics)) return;
+    useStore.setState({ lyrics: found.lyrics, lyricsSource: found.source });
+    await get().saveLyrics(found.lyrics, { title: track.title, artist: track.artist, duration: track.duration, format: "json", source: found.source });
+  } catch (e) {
+    console.warn("word timing search failed", e);
   } finally {
     clearTimeout(timeout);
   }
@@ -168,7 +192,7 @@ export function overlayState(s: State = get()): OverlayState {
   const { settings } = s;
   return {
     playback: s.playback,
-    lyrics: timedLyrics(s.lyrics, settings.estimateWords),
+    lyrics: timedLyrics(s.lyrics, settings.guessWords),
     offset: totalOffset(s),
     looks: Object.fromEntries(s.monitors.map((m) => [m.id, lookFor(settings.look, settings.displayMode === "single" ? undefined : s.profiles[m.id], s.palettes)])),
     message: overlayMessage(s.lyricsStatus, !!s.playback),

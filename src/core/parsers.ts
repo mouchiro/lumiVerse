@@ -1,3 +1,4 @@
+import { parse as parseYaml } from "yaml";
 import type { LyricFormat, Line, Lyrics, Word } from "./types";
 
 export class LyricError extends Error {
@@ -6,7 +7,7 @@ export class LyricError extends Error {
   }
 }
 
-const FORMATS: LyricFormat[] = ["lrc", "yrc", "srt", "vtt", "json"];
+const FORMATS: LyricFormat[] = ["lrc", "yrc", "srt", "vtt", "json", "ttml", "yaml"];
 
 export function detectFormat(filename: string): LyricFormat {
   const ext = filename.split(".").pop()?.toLowerCase() as LyricFormat;
@@ -197,11 +198,97 @@ export function parseJson(src: string): Lyrics {
   return out;
 }
 
+/** Lyricsfile 1.0 (YAML, used by LRCLIB). Its offset_ms has no settled meaning, so it is ignored. */
+export function parseLyricsfile(src: string): Lyrics {
+  let data: any;
+  try {
+    data = parseYaml(src);
+  } catch {
+    throw new LyricError("invalid", "yaml");
+  }
+  if (!Array.isArray(data?.lines)) throw new LyricError("invalid", "lines");
+  const sec = (v: unknown) => (typeof v === "number" && v >= 0 ? v / 1000 : undefined);
+  const drafts: Draft[] = [];
+  for (const l of data.lines) {
+    const start = sec(l?.start_ms);
+    if (start === undefined) continue;
+    const end = sec(l.end_ms);
+    const raw: any[] = Array.isArray(l.words) ? l.words : [];
+    const timed = raw.length > 0 && raw.every((w) => sec(w?.start_ms) !== undefined);
+    const words: Word[] = [];
+    if (timed)
+      raw.forEach((w, i) => {
+        const text = String(w.text ?? "").trim();
+        if (!text) return;
+        const ws = sec(w.start_ms)!;
+        const we = sec(w.end_ms) ?? sec(raw[i + 1]?.start_ms) ?? end ?? ws + 0.6;
+        words.push({ text, start: ws, end: Math.max(we, ws) });
+      });
+    drafts.push({ start, end, text: String(l.text ?? words.map((w) => w.text).join(" ")), words: words.length ? words : undefined });
+  }
+  return finish(drafts);
+}
+
+function ttmlTime(value: string): number {
+  const parts = value.replace(/s$/, "").split(":").map(Number);
+  if (!value || parts.some((n) => !Number.isFinite(n))) throw new LyricError("timestamps", value);
+  return parts.reduce((total, n) => total * 60 + n, 0);
+}
+
+const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
+const decode = (s: string) =>
+  s.replace(/&(#x?[0-9a-f]+|\w+);/gi, (all, e: string) =>
+    e[0] === "#" ? String.fromCodePoint(e[1] === "x" ? parseInt(e.slice(2), 16) : Number(e.slice(1))) : ENTITIES[e] ?? all);
+
+/** TTML with timed spans (words or syllables). Translations and backing vocals are left out. */
+export function parseTtml(src: string): Lyrics {
+  const drafts: Draft[] = [];
+  for (const p of src.matchAll(/<p\b([^>]*)>([\s\S]*?)<\/p>/g)) {
+    const attr = (tag: string, name: string) => tag.match(new RegExp(`(?:^|\\s)${name}="([^"]*)"`))?.[1];
+    const begin = attr(p[1], "begin");
+    if (!begin) continue;
+    const end = attr(p[1], "end");
+    const words: Word[] = [];
+    let text = "";
+    let span: { start: number; end: number } | null = null;
+    let skipped = 0;
+    let joined = false;
+    for (const token of p[2].match(/<[^>]*>|[^<]+/g) ?? []) {
+      if (token.startsWith("</")) {
+        if (skipped) skipped--;
+        else span = null;
+      } else if (token.startsWith("<")) {
+        if (token.endsWith("/>")) continue;
+        if (skipped || /ttm:role="x-/.test(token)) skipped++;
+        else {
+          const b = attr(token, "begin");
+          const e = attr(token, "end");
+          span = b && e ? { start: ttmlTime(b), end: ttmlTime(e) } : null;
+        }
+      } else if (!skipped) {
+        const value = decode(token);
+        text += value;
+        if (span && value.trim()) {
+          // Spans with no space between them are syllables of one word.
+          const last = words[words.length - 1];
+          if (joined && last && !/^\s/.test(value)) Object.assign(last, { text: last.text + value.trim(), end: span.end });
+          else words.push({ text: value.trim(), ...span });
+          joined = !/\s$/.test(value);
+        } else if (/\s/.test(value)) joined = false;
+      }
+    }
+    drafts.push({ start: ttmlTime(begin), end: end ? ttmlTime(end) : undefined, text: text.replace(/\s+/g, " "), words: words.length ? words : undefined });
+  }
+  return finish(drafts);
+}
+
 export function parseLyrics(src: string, format: LyricFormat): Lyrics {
   const text = src.replace(/^\uFEFF/, "");
   if (format === "lrc") return parseLrc(text);
   if (format === "yrc") return parseYrc(text);
   if (format === "json") return parseJson(text);
+  if (format === "ttml") return parseTtml(text);
+  if (format === "yaml") return parseLyricsfile(text);
   return parseCues(text);
 }
 
