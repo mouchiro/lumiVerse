@@ -35,10 +35,10 @@ export function Slider({ label, value, min, max, step = 1, onChange }: { label: 
   );
 }
 
-export function Toggle({ label, checked, onChange }: { label: string; checked: boolean; onChange(v: boolean): void }) {
+export function Toggle({ label, checked, disabled, onChange }: { label: string; checked: boolean; disabled?: boolean; onChange(v: boolean): void }) {
   return (
     <Field label={label}>
-      <input type="checkbox" className="check" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      <input type="checkbox" className="check disabled:opacity-40" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
     </Field>
   );
 }

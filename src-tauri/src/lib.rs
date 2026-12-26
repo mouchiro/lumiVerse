@@ -1,5 +1,8 @@
 mod db;
 mod displays;
+mod lights;
+mod openrgb;
+mod seiren;
 mod media;
 
 use base64::Engine;
@@ -132,6 +135,30 @@ fn log_path(app: AppHandle) -> Result<String, String> {
     app.path().app_log_dir().map(|p| p.display().to_string()).map_err(|e| e.to_string())
 }
 
+// Async: discovery waits a couple of seconds for answers.
+#[tauri::command]
+async fn lights_scan(app: AppHandle, state: State<'_, lights::Lights>) -> Result<lights::Scan, String> {
+    let dir = app.path().app_local_data_dir().map_err(|e| e.to_string())?.join("openrgb");
+    let lights = state.inner().clone();
+    let found = tauri::async_runtime::spawn_blocking(move || lights::scan(Some(&dir))).await.map_err(|e| e.to_string())?;
+    lights.set_devices(found.devices.clone());
+    Ok(found)
+}
+
+#[tauri::command]
+fn lights_mic(lights: State<lights::Lights>) -> Option<lights::Device> {
+    let mic = lights::seiren();
+    lights.set_mic(mic.clone());
+    mic
+}
+
+#[tauri::command]
+fn lights_apply(app: AppHandle, lights: State<lights::Lights>, config: lights::Config) {
+    lights.apply(config, move |preview| {
+        let _ = app.emit("lights", preview);
+    })
+}
+
 fn show_main(app: &AppHandle) {
     if let Some(w) = app.get_webview_window("main") {
         let _ = w.show();
@@ -182,6 +209,7 @@ pub fn run() {
         .plugin(tauri_plugin_autostart::init(tauri_plugin_autostart::MacosLauncher::LaunchAgent, None))
         .manage(MediaHub::default())
         .manage(Bridge::default())
+        .manage(lights::Lights::default())
         .manage(CloseToTray(Mutex::new(true)))
         .setup(|app| {
             let dir = app.path().app_data_dir()?;
@@ -226,9 +254,18 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             db_list, db_put, db_delete, write_text, playback_current, media_configure, source_status,
-            new_bridge_token, media_command, list_displays, overlay_sync, set_close_to_tray, wallpaper, log_path
+            new_bridge_token, media_command, list_displays, overlay_sync, set_close_to_tray, wallpaper, log_path,
+            lights_scan, lights_apply, lights_mic
         ])
-        .run(tauri::generate_context!());
+        .build(tauri::generate_context!())
+        .map(|app| {
+            app.run(|app, event| {
+                if let tauri::RunEvent::Exit = event {
+                    app.state::<lights::Lights>().stop();
+                    openrgb::stop();
+                }
+            })
+        });
     if let Err(e) = result {
         log::error!("fatal: {e}");
         std::process::exit(1);

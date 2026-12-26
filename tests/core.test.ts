@@ -1,3 +1,7 @@
+import { DEFAULT_LIGHTS, lightsConfig, roomAmbience } from "../src/core/lights";
+import { DEFAULT_LOOK } from "../src/core/defaults";
+import { backdropColor, haloPalette } from "../src/core/color";
+import { PALETTES } from "../src/core/defaults";
 import { describe, expect, it } from "vitest";
 import { contrast, ensureContrast, dominantColors } from "../src/core/color";
 import { detectFormat, LyricError, parseClock, parseLyrics, formatClock, toJson, validate } from "../src/core/parsers";
@@ -125,5 +129,41 @@ describe("word icons", () => {
     expect(iconFor("the")).toBeNull();
     expect(iconsForLine(["and", "the", "of", "a"])).toEqual([null, null, "spark", null]);
     expect(iconsForLine(["city", "butterflies", "can", "fly"])).toEqual(["city", "butterfly", null, "bird"]);
+  });
+});
+
+describe("solid background", () => {
+  it("follows the palette highlight until a color is picked", () => {
+    const [first, second] = PALETTES;
+    const base = { backdrop: "#112233", backdropFollow: true, palette: first };
+    expect(backdropColor(base)).not.toBe(backdropColor({ ...base, palette: second }));
+    expect(backdropColor({ ...base, backdropFollow: false })).toBe("#112233");
+    expect(backdropColor({ ...base, backdrop: null })).toBeNull();
+  });
+});
+
+describe("halo colors", () => {
+  it("follow the palette highlight until a color is picked", () => {
+    const [first, second] = PALETTES;
+    const base = { haloColors: ["#111111", "#222222", "#333333", "#444444"], haloFollow: true, palette: first };
+    expect(haloPalette(base)).not.toEqual(haloPalette({ ...base, palette: second }));
+    expect(haloPalette({ ...base, haloFollow: false })).toBe(base.haloColors);
+  });
+});
+
+describe("room ambience", () => {
+  it("gives peripherals the current palette unless the user picks their own colors", () => {
+    const look = { ...DEFAULT_LOOK, halo: false, palette: { ...DEFAULT_LOOK.palette, highlight: "#ff0000" } };
+    const all = [look.palette.primary, look.palette.secondary, look.palette.highlight];
+    expect(lightsConfig(DEFAULT_LIGHTS, look, "Minimal").pc.colors).toEqual(all);
+    expect(lightsConfig(DEFAULT_LIGHTS, { ...look, halo: true }, "Minimal").room.colors).toEqual(all);
+    expect(lightsConfig({ ...DEFAULT_LIGHTS, pcFollow: false }, look, "Minimal").pc.colors).toEqual(DEFAULT_LIGHTS.colors);
+  });
+
+  it("takes its colors and movement from the current lyric style", () => {
+    const calm = roomAmbience(DEFAULT_LOOK, "Minimal");
+    expect(calm.effect).toBe("breath");
+    expect(calm.colors[0]).toBe(DEFAULT_LOOK.palette.primary);
+    expect(roomAmbience(DEFAULT_LOOK, "Dynamic").effect).toBe("chase");
   });
 });

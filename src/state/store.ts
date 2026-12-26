@@ -1,3 +1,4 @@
+import { DEFAULT_LIGHTS, type LightSettings } from "../core/lights";
 import { STYLES } from "../engine/styles";
 import { create } from "zustand";
 import { ANIMATION, DEFAULT_LOOK, DEFAULT_PRESETS, GLOW, PALETTES, TYPOGRAPHY, type PresetConfig } from "../core/defaults";
@@ -31,6 +32,7 @@ export interface Settings {
   theme: "dark" | "black" | "light";
   onboarded: boolean;
   look: Look;
+  lights: LightSettings;
   colorMode: ColorMode;
   switching: Switching;
   onlineLyrics: boolean;
@@ -56,7 +58,7 @@ export interface Settings {
 
 export const DEFAULT_SETTINGS: Settings = {
   lang: navigator.language.startsWith("fr") ? "fr" : "en",
-  theme: "dark", onboarded: false, look: DEFAULT_LOOK, colorMode: "manual",
+  theme: "dark", onboarded: false, look: DEFAULT_LOOK, lights: DEFAULT_LIGHTS, colorMode: "manual",
   switching: { mode: "off", every: "song", lines: 8, favoritesOnly: false, transition: "fade" },
   onlineLyrics: true, offsets: {}, globalOffset: 0, guessWords: false, playerView: "liner", songPresets: {}, autoLoadPresets: true,
   preferredSource: null, disabledSources: [],

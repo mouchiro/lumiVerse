@@ -14,7 +14,6 @@
   --radius-xl: 12px;
 }
 
-/* Shared by every interface transition. */
 :root { --ease-premium: cubic-bezier(0.16, 1, 0.3, 1); }
 :root { --bg: #0f100f; --side: #000; --card: #171917; --raised: #222521; --fg: #f4f6f1; --muted: #9a9e96; --accent: #dcf5c8; --line: rgba(255, 255, 255, 0.07); color-scheme: dark; }
 :root[data-theme="black"] { --bg: #070707; --card: #101110; --raised: #191b19; }

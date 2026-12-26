@@ -5,6 +5,7 @@ import type { Look, Lyrics, Playback } from "../core/types";
 import { broadcast, call, native, on, type Display } from "../platform";
 import { t } from "../i18n";
 import { lookFor, nextStyle } from "./looks";
+import { startLights } from "./lights";
 import { DEFAULT_PROFILE, savedFor, useStore, type Action, type State } from "./store";
 
 export const clock = new PlaybackClock();
@@ -147,7 +148,8 @@ export function cycleStyle(step: number) {
 /** Opaque color on the whole screen, behind every other window. */
 export function hideWallpaper() {
   const { settings, set, setLook } = get();
-  setLook({ backdrop: settings.look.backdrop ?? settings.look.palette.background });
+  // The halo already fills the screen.
+  if (!settings.look.halo) setLook({ backdrop: settings.look.backdrop ?? settings.look.palette.background });
   set({ overlay: { ...settings.overlay, visible: true, fullscreen: true, desktop: true, alwaysOnTop: false, clickThrough: true, hideWhenIdle: false } });
 }
 
@@ -295,6 +297,7 @@ export async function startController() {
       broadcast("overlay-state", overlayState(s));
   });
 
+  await startLights();
   await on<Playback | null>("playback", receivePlayback);
   await on<Display[]>("displays", (monitors) => useStore.setState({ monitors }));
   await on<null>("overlay-ready", () => broadcast("overlay-state", overlayState()));

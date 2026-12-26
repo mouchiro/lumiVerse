@@ -92,7 +92,9 @@ export function Colors() {
           <ColorInput label={t("colors.background")} value={palette.background} onChange={(background) => edit({ background })} />
           <Slider label={t("colors.opacity")} value={backgroundOpacity} min={0} max={1} step={0.05} onChange={(v) => setLook({ backgroundOpacity: v })} />
           <p className="mt-3 text-sm text-muted">{t("colors.gradient")}</p>
-          <div className="my-2 h-4 rounded" style={{ background: `linear-gradient(90deg, ${(palette.gradient.length > 1 ? palette.gradient : [palette.highlight, palette.secondary]).filter(isHex).join(",")})` }} />
+          <div className="my-2 flex h-4 gap-0.5 overflow-hidden rounded-sm">
+            {(palette.gradient.length > 1 ? palette.gradient : [palette.highlight, palette.secondary]).filter(isHex).map((c, i) => <span key={i} className="flex-1" style={{ background: c }} />)}
+          </div>
           <div className="flex flex-wrap items-center gap-2">
             {palette.gradient.map((c, i) => (
               <span key={i} className="flex items-center">

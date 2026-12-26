@@ -4,7 +4,7 @@ const pal = (id: string, name: string, primary: string, secondary: string, highl
   ({ id, name, primary, secondary, highlight, background, gradient: [highlight, secondary], builtin: true });
 
 export const PALETTES: Palette[] = [
-  pal("violet", "Violet", "#f5f5fa", "#9296a8", "#9b7cff", "#090a10"),
+  pal("sauge", "Sauge", "#f4f6f1", "#9a9e96", "#dcf5c8", "#0b0c0b"),
   pal("ember", "Ember", "#ff3b14", "#b5651d", "#ff7a1a", "#140b06"),
   pal("coral", "Coral", "#fdf6f5", "#7fb5cf", "#ff5459", "#10080a"),
   pal("lime", "Lime", "#f1ffd6", "#9b9ee8", "#b6f23c", "#0a0e05"),
@@ -46,7 +46,7 @@ export const HALO_COLORS = ["#f4ecd0", "#e3aa00", "#b30f00", "#3b0031"];
 
 export const DEFAULT_LOOK: Look = {
   styleId: "glide", palette: PALETTES[0], typography: TYPOGRAPHY, animation: ANIMATION, glow: GLOW,
-  styleParams: {}, backgroundOpacity: 0, backdrop: null, halo: false, haloColors: HALO_COLORS, grain: 0,
+  styleParams: {}, backgroundOpacity: 0, backdrop: null, backdropFollow: true, halo: false, haloColors: HALO_COLORS, haloFollow: true, grain: 0,
 };
 
 export interface PresetConfig { id: string; name: string; styleId: string; paletteId: string; look: Look }

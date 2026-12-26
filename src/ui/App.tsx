@@ -1,5 +1,5 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { ChevronLeft, ChevronRight, FileUp, Home as HomeIcon, Info, Minus, Monitor, Music, Palette, Play, Settings as Cog, Square, Type, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, FileUp, Home as HomeIcon, Info, Lightbulb, Minus, Monitor, Music, Palette, Play, Settings as Cog, Square, Type, X } from "lucide-react";
 import { useEffect } from "react";
 import { PageTransition } from "./components/PageTransition";
 import { useT } from "../i18n";
@@ -10,6 +10,7 @@ import { About } from "./pages/About";
 import { Colors } from "./pages/Colors";
 import { Displays } from "./pages/Displays";
 import { Home } from "./pages/Home";
+import { Lights } from "./pages/Lights";
 import { Import } from "./pages/Import";
 import { Player } from "./pages/Player";
 import { Onboarding } from "./pages/Onboarding";
@@ -18,7 +19,7 @@ import { Sources } from "./pages/Sources";
 import { Styles } from "./pages/Styles";
 
 const NAV = [
-  ["home", HomeIcon], ["now", Play], ["styles", Type], ["colors", Palette], ["displays", Monitor],
+  ["home", HomeIcon], ["now", Play], ["styles", Type], ["colors", Palette], ["displays", Monitor], ["lights", Lightbulb],
   ["sources", Music], ["import", FileUp], ["settings", Cog], ["about", Info],
 ] as const;
 
@@ -124,6 +125,7 @@ export function App() {
                   {view === "colors" && <Colors />}
                   {view === "displays" && <Displays />}
                   {view === "sources" && <Sources />}
+                  {view === "lights" && <Lights />}
                   {view === "import" && <Import key={arg ?? ""} id={arg} />}
                   {view === "settings" && <Settings />}
                   {view === "about" && <About />}

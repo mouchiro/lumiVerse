@@ -26,7 +26,7 @@ export function Home() {
       <section className="relative min-h-64 overflow-hidden lg:col-span-2">
         <Dots className="absolute top-0 right-0 h-full w-3/5" />
         <div className="relative">
-          <h1 className="display text-6xl leading-none xl:text-7xl">{t("home.title1")}<br /><span className="text-accent">{t("home.title2")}</span></h1>
+          <h1 className="display text-4xl xl:text-5xl">{t("home.title")}</h1>
           <p className={`mt-3 max-w-md text-sm text-muted ${playback ? "truncate" : ""}`}>{playback ? `${playback.track.title}  |  ${playback.track.artist}` : t("home.nothingHint")}</p>
           <div className="mt-4 flex flex-wrap items-center gap-2">
             <OverlayButton />
@@ -44,7 +44,7 @@ export function Home() {
           {recentPresets.map((p) => (
             <button key={p.id} className="group w-40 shrink-0 text-left" onClick={() => applyPreset(p.id)}>
               <span className="relative block aspect-square overflow-hidden rounded-xl border border-line group-hover:border-accent" style={{ background: p.look.palette.background }}>
-                <span className="absolute inset-0 opacity-50" style={{ backgroundImage: `radial-gradient(${p.look.palette.highlight} 2.2px, transparent 2.6px)`, backgroundSize: "9px 9px" }} />
+                <span className="absolute top-3 left-3 h-0.5 w-6" style={{ background: p.look.palette.highlight }} />
                 <span className="display absolute bottom-2 left-3 text-4xl" style={{ color: p.look.palette.primary }}>Aa</span>
               </span>
               <span className="mt-2 block truncate text-sm">{p.name}</span>

@@ -49,4 +49,4 @@ WebSocket sur `127.0.0.1:47831`. Seules les origines `chrome-extension://` sont 
 
 ## Compilation Windows depuis Linux
 
-Utilisée pour la première version : cible `x86_64-pc-windows-gnu`, mingw-w64, NSIS, puis `tauri bundle --target x86_64-pc-windows-gnu --bundles nsis`. La construction native sur Windows (workflow GitHub) reste préférable.
+Cible `x86_64-pc-windows-gnu`, mingw-w64, NSIS, puis `tauri bundle --target x86_64-pc-windows-gnu --bundles nsis`. La construction native sur Windows (workflow GitHub) reste préférable.

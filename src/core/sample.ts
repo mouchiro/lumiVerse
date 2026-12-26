@@ -1,7 +1,6 @@
 import { estimateWords } from "./parsers";
 import type { Lyrics } from "./types";
 
-// Original demonstration text written for the preview.
 const TEXTS = {
   short: ["Stay here", "Hold on", "Feel it", "One more", "City lights", "Come back"],
   medium: ["Every light is calling me home", "We were running through the rain", "Say the word and I will stay", "The night is wide awake tonight", "Paint the sky in violet fire"],

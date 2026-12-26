@@ -88,9 +88,13 @@ export interface Look {
   backgroundOpacity: number;
   /** Opaque color chosen by the user, independent of the palette. */
   backdrop: string | null;
+  /** The solid color is a dark shade of the palette highlight instead of `backdrop`. */
+  backdropFollow: boolean;
   /** Arched color background, listed from the outer edge to the center. */
   halo: boolean;
   haloColors: string[];
+  /** The arches use shades of the palette highlight instead of `haloColors`. */
+  haloFollow: boolean;
   /** Noise over the background and the lyrics, 0 to 100. */
   grain: number;
 }

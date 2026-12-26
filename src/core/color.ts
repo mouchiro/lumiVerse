@@ -95,3 +95,15 @@ export function autoPalette(mode: ColorMode, colors: string[], base: Palette): P
   if (mode === "complementary") { secondary = bright(rotateHue(main, 180)); }
   return { ...base, primary, secondary, highlight, background, gradient: [highlight, secondary] };
 }
+
+export function backdropColor(look: { backdrop: string | null; backdropFollow: boolean; palette: Palette }): string | null {
+  if (look.backdrop === null) return null;
+  return look.backdropFollow ? mix(look.palette.highlight, "#000000", 0.76) : look.backdrop;
+}
+
+/** Outer edge first, center last. */
+export function haloPalette(look: { haloColors: string[]; haloFollow: boolean; palette: Palette }): string[] {
+  if (!look.haloFollow) return look.haloColors;
+  const h = look.palette.highlight;
+  return [mix(h, "#ffffff", 0.7), h, mix(h, "#000000", 0.45), mix(h, "#000000", 0.8)];
+}

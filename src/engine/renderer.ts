@@ -1,4 +1,4 @@
-import { ensureContrast, hexToRgb } from "../core/color";
+import { ensureContrast, hexToRgb, backdropColor, haloPalette } from "../core/color";
 import { lineIndexAt } from "../core/sync";
 import type { Look, Lyrics } from "../core/types";
 import { paramsFor, styleById, type StyleDef } from "./styles";
@@ -90,8 +90,9 @@ export class LyricRenderer {
     const h = Math.max(2, Math.round(this.canvas.clientHeight * dpr));
     for (const c of [this.canvas, this.layer]) if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
 
-    const { halo, haloColors } = scene.look;
-    const backdrop = halo ? haloColors[3] : scene.look.backdrop;
+    const { halo } = scene.look;
+    const haloColors = haloPalette(scene.look);
+    const backdrop = halo ? haloColors[3] : backdropColor(scene.look);
     if (backdrop) {
       const palette = { ...scene.look.palette, background: backdrop };
       scene = { ...scene, look: { ...scene.look, palette, backgroundOpacity: 1 } };
@@ -236,7 +237,7 @@ export class LyricRenderer {
     const lit = glow.enabled && !look.halo;
     gl.uniform1f(this.u(p, "uGlow"), lit ? glow.brightness / 100 : 0);
     gl.uniform1i(this.u(p, "uHalo"), look.halo ? 1 : 0);
-    look.haloColors.forEach((c, i) => color(`uHaloColor${i}`, c));
+    haloPalette(look).forEach((c, i) => color(`uHaloColor${i}`, c));
     gl.uniform1f(this.u(p, "uGrain"), (look.grain / 100) * 0.34);
     // Glow width is expressed for a 1080p screen so previews match the real display.
     const reach = (glow.width * h) / 1080;
