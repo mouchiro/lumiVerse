@@ -2,6 +2,16 @@
 
 Paroles synchronisées sur le bureau pour Windows et macOS. LumiVerse suit le lecteur que vous utilisez déjà et affiche les paroles dans une fenêtre flottante ou dans sa propre page de lecture.
 
+## Aperçu
+
+Captures de l'interface de l'application, avec les paroles d'exemple intégrées.
+
+![Accueil et préréglages](docs/images/accueil.png)
+
+![Choix du style de paroles avec aperçu en direct](docs/images/styles.png)
+
+![Palettes de couleurs et lueur des bords](docs/images/couleurs.png)
+
 ## Fonctions
 
 - Synchronisation mot par mot quand les paroles contiennent les temps de chaque mot, sinon ligne par ligne
