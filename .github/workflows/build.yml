@@ -53,4 +53,6 @@ jobs:
           if gh release view "$version" >/dev/null 2>&1; then echo "$version is already published"; exit 0; fi
           mapfile -t files < <(find installers -name '*.exe' -o -name '*.dmg')
           if ! printf '%s\n' "${files[@]}" | grep -q '\.exe$'; then echo "no Windows installer"; exit 1; fi
+          (cd extension && zip -qr ../extension.zip .)
+          files+=(extension.zip)
           gh release create "$version" "${files[@]}" --title "LumiVerse ${version#v}" --target "$GITHUB_SHA" --generate-notes
