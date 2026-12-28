@@ -67,7 +67,7 @@ export const DEFAULT_SETTINGS: Settings = {
   performance: { gpu: true, fps: 60, quality: 1, energySaver: false, background: true },
   closeToTray: true, restoreSession: true,
   shortcuts: Object.fromEntries(Object.entries(SHORTCUT_DEFAULTS).map(([k, keys]) => [k, { keys, enabled: true }])) as Settings["shortcuts"],
-  lastPage: "home", recent: [], recentPresets: [],
+  lastPage: "now", recent: [], recentPresets: [],
 };
 
 export const DEFAULT_BOUNDS: Bounds = { x: 0.1, y: 0.55, width: 0.8, height: 0.4 };
@@ -170,7 +170,7 @@ export const useStore = create<State>((set, get) => {
 
   return {
     ready: false, settings: DEFAULT_SETTINGS, palettes: PALETTES, presets: [], library: [], favorites: [], profiles: {},
-    monitors: [], playback: null, lyrics: null, lyricsStatus: "idle", lyricsSource: "", page: "home", error: null,
+    monitors: [], playback: null, lyrics: null, lyricsStatus: "idle", lyricsSource: "", page: "now", error: null,
 
     fail(message) {
       console.error(message);
@@ -205,7 +205,7 @@ export const useStore = create<State>((set, get) => {
         library: lyrics.map(lyricsFromRow),
         favorites: favorites.filter((f) => f.type === "style" && STYLES.some((s) => s.id === f.item_id)).map((f) => f.item_id),
         profiles: parsedProfiles,
-        page: settings.restoreSession ? settings.lastPage : "home",
+        page: settings.restoreSession ? settings.lastPage : "now",
       });
     }),
 

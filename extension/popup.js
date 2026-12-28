@@ -1,12 +1,12 @@
 const fr = navigator.language.startsWith("fr");
 const T = fr ? {
   connected: "Connecté à LumiVerse", offline: "Application introuvable", denied: "Code refusé", unpaired: "Non associé",
-  help: "Dans LumiVerse, ouvrez Sources musicales, copiez le code d'association et collez le ici.",
+  help: "Dans LumiVerse, ouvrez Réglages, onglet Musique, copiez le code d'association et collez le ici.",
   label: "Code d'association", save: "Associer",
   privacy: "Seuls le titre, l'artiste, l'album, la pochette et la position sont envoyés, uniquement à cet ordinateur.",
 } : {
   connected: "Connected to LumiVerse", offline: "Application not found", denied: "Code rejected", unpaired: "Not paired",
-  help: "In LumiVerse, open Music Sources, copy the pairing code and paste it here.",
+  help: "In LumiVerse, open Settings, Music tab, copy the pairing code and paste it here.",
   label: "Pairing code", save: "Pair",
   privacy: "Only title, artist, album, cover and position are sent, and only to this computer.",
 };

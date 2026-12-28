@@ -3,9 +3,8 @@ import { STYLES } from "../../engine/styles";
 import { useT, type Key } from "../../i18n";
 import { targetDisplays } from "../../state/controller";
 import { DEFAULT_PROFILE, useStore, type Bounds } from "../../state/store";
-import { Backdrop } from "../components/Backdrop";
-import { Panel, Select, Slider, Toggle } from "../components/controls";
-import { OverlayButton } from "./Home";
+import { More, Panel, Select, Slider, Toggle } from "../components/controls";
+import { OverlayButton } from "../components/OverlayButton";
 
 const PLACES: [Key, Bounds][] = [
   ["displays.top", { x: 0.1, y: 0.05, width: 0.8, height: 0.4 }],
@@ -14,7 +13,7 @@ const PLACES: [Key, Bounds][] = [
   ["displays.full", { x: 0, y: 0, width: 1, height: 1 }],
 ];
 
-export function OverlaySettings() {
+function OverlaySettings() {
   const t = useT();
   const { settings, set } = useStore();
   const o = settings.overlay;
@@ -65,7 +64,6 @@ export function Displays() {
             })}
           </div>
         </Panel>
-        <Backdrop />
         <OverlaySettings />
       </div>
       {current && (
@@ -82,9 +80,11 @@ export function Displays() {
           )}
           <p className="mt-3 mb-2 text-sm font-semibold">{t("displays.position")}</p>
           <div className="mb-2 flex flex-wrap gap-2">{PLACES.map(([key, bounds]) => <button key={key} className="btn" onClick={() => saveProfile(current.id, { bounds })}>{t(key)}</button>)}</div>
+          <More label={t("displays.precise")}>
           {([["x", "displays.left", 0, 90], ["y", "displays.topPct", 0, 90], ["width", "displays.width", 10, 100], ["height", "displays.height", 10, 100]] as const).map(([k, label, min, max]) => (
             <Slider key={k} label={t(label)} value={Math.round(profile.bounds[k] * 100)} min={min} max={max} onChange={(v) => saveProfile(current.id, { bounds: { ...profile.bounds, [k]: v / 100 } })} />
           ))}
+          </More>
         </Panel>
       )}
     </div>

@@ -1,6 +1,6 @@
 import { Pause, Play } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { sample, type SampleLength } from "../../core/sample";
+import { sample } from "../../core/sample";
 import { lyricTime } from "../../core/sync";
 import type { Look, Lyrics } from "../../core/types";
 import { useT } from "../../i18n";
@@ -8,17 +8,12 @@ import { clock, overlayMessage, timedLyrics, totalOffset } from "../../state/con
 import { useStore } from "../../state/store";
 import { LyricCanvas } from "./LyricCanvas";
 
-const RATIOS = { "16:9": 16 / 9, "16:10": 16 / 10, "21:9": 21 / 9, "4:3": 4 / 3, "9:16": 9 / 16 };
-
 export function Preview({ look, live = false, lyrics: custom, onTime }: { look?: Look; live?: boolean; lyrics?: Lyrics; onTime?(t: number): void }) {
   const t = useT();
   const settings = useStore((s) => s.settings);
   const [source, setSource] = useState<"sample" | "live">(live ? "live" : "sample");
-  const [length, setLength] = useState<SampleLength>("medium");
-  const [words, setWords] = useState(true);
-  const [ratio, setRatio] = useState<keyof typeof RATIOS>("16:9");
   const [playing, setPlaying] = useState(true);
-  const demo = useMemo(() => sample(length, words), [length, words]);
+  const demo = useMemo(() => sample("medium", true), []);
   const lyrics = custom ?? demo;
   const duration = custom ? (custom.lines[custom.lines.length - 1]?.end ?? 0) + 1 : demo.duration;
   const timeline = useRef({ at: 0, last: performance.now() });
@@ -54,7 +49,7 @@ export function Preview({ look, live = false, lyrics: custom, onTime }: { look?:
   const sim = source === "sample" || !!custom;
   return (
     <div className="space-y-2">
-      <div className="mx-auto overflow-hidden rounded-xl border border-line bg-black" style={{ aspectRatio: RATIOS[ratio], maxHeight: "46vh", maxWidth: `calc(46vh * ${RATIOS[ratio]})` }}>
+      <div className="mx-auto overflow-hidden rounded-xl border border-line bg-black" style={{ aspectRatio: 16 / 9, maxHeight: "46vh", maxWidth: "calc(46vh * 16 / 9)" }}>
         <LyricCanvas scene={scene} gpu={settings.performance.gpu} fps={settings.performance.fps} quality={settings.performance.quality} transition={settings.switching.transition} />
       </div>
       <div className="flex flex-wrap items-center gap-2">
@@ -70,19 +65,6 @@ export function Preview({ look, live = false, lyrics: custom, onTime }: { look?:
             <option value="live">{t("preview.live")}</option>
           </select>
         )}
-        {!custom && source === "sample" && (
-          <>
-            <select className="input" aria-label={t("preview.medium")} value={length} onChange={(e) => setLength(e.target.value as SampleLength)}>
-              <option value="short">{t("preview.short")}</option><option value="medium">{t("preview.medium")}</option><option value="long">{t("preview.long")}</option>
-            </select>
-            <select className="input" aria-label={t("preview.words")} value={words ? "w" : "l"} onChange={(e) => setWords(e.target.value === "w")}>
-              <option value="w">{t("preview.words")}</option><option value="l">{t("preview.lines")}</option>
-            </select>
-          </>
-        )}
-        <select className="input" aria-label={t("preview.ratio")} value={ratio} onChange={(e) => setRatio(e.target.value as keyof typeof RATIOS)}>
-          {Object.keys(RATIOS).map((r) => <option key={r}>{r}</option>)}
-        </select>
       </div>
     </div>
   );

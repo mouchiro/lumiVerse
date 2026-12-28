@@ -21,12 +21,15 @@ const nav = async (name) => {
 
 await page.route("https://lrclib.net/**", (r) => r.abort());
 await page.goto("http://localhost:4173");
-for (let i = 0; i < 4; i++) await page.getByRole("button", { name: "Continuer" }).click();
-await page.getByRole("button", { name: "Terminer" }).click();
-await page.waitForTimeout(600);
+const tab = async (name) => {
+  await page.getByRole("tab", { name, exact: true }).click();
+  await page.waitForTimeout(400);
+};
+await page.getByRole("button", { name: "Commencer" }).click();
+await page.waitForTimeout(900);
 await shot("home");
 
-await nav("Styles de paroles");
+await nav("Apparence");
 assert.equal(await page.getByRole("button", { name: /^Favori / }).count(), 33);
 await page.getByRole("button", { name: "Favori Echo" }).click();
 await page.getByRole("combobox", { name: "Tous" }).selectOption("favorites");
@@ -54,14 +57,13 @@ await sheet.setContent(`<body style="margin:0;background:#222;display:grid;grid-
 await sheet.screenshot({ path: `${out}/all-styles.png`, fullPage: true });
 await sheet.close();
 
-await nav("Palettes de couleurs");
+await tab("Couleurs");
 await page.getByRole("textbox", { name: "Nom de la palette" }).fill("Essai");
 await page.getByRole("button", { name: "Enregistrer comme palette" }).click();
-await page.getByRole("button", { name: "Essai", exact: true }).waitFor();
+await page.getByRole("button", { name: /Essai/ }).waitFor();
 await page.waitForTimeout(500);
 await shot("colors");
 
-await nav("Palettes de couleurs");
 await page.getByRole("checkbox", { name: "Fond en arches de couleurs" }).check();
 await page.getByRole("button", { name: "Couleurs de votre image" }).click();
 await page.getByRole("slider", { name: "Bruit sur le fond et les paroles" }).fill("40");
@@ -72,12 +74,11 @@ await shot("halo");
 await nav("Lumières");
 await page.getByRole("heading", { name: "Lumières" }).waitFor();
 await shot("lights");
-await nav("Écrans");
+await nav("Apparence");
+await tab("Couleurs");
 assert.equal(await page.getByRole("checkbox", { name: "Couleur derrière les paroles" }).isDisabled(), true);
-await nav("Palettes de couleurs");
 await page.getByRole("checkbox", { name: "Fond en arches de couleurs" }).uncheck();
 
-await nav("Écrans");
 await page.getByRole("checkbox", { name: "Couleur derrière les paroles" }).check();
 await page.getByRole("textbox", { name: "Couleur du fond HEX" }).fill("#112233");
 await page.waitForTimeout(500);
@@ -89,7 +90,7 @@ const overlay = (await stored()).overlay;
 assert.deepEqual([overlay.visible, overlay.fullscreen, overlay.desktop, overlay.alwaysOnTop], [true, true, true, false]);
 await shot("backdrop");
 
-await nav("Importer des paroles");
+await nav("Paroles");
 writeFileSync(`${out}/Artiste - Demo.lrc`, "[00:01.00]Une ligne de démonstration\n[00:04.00]<00:04.00>Puis <00:04.50>une <00:05.00>autre\n[00:07.00]La fin\n");
 await page.locator('input[type=file]').setInputFiles(`${out}/Artiste - Demo.lrc`);
 await page.getByRole("textbox", { name: "Texte 3" }).waitFor();
@@ -103,19 +104,20 @@ writeFileSync(`${out}/bad.txt`, "x");
 await page.locator('input[type=file]').setInputFiles(`${out}/bad.txt`);
 await page.getByRole("alert").filter({ hasText: "non pris en charge" }).waitFor();
 
-for (const [label, file] of [["Lecteur", "now"], ["Écrans", "displays"], ["Sources musicales", "sources"], ["Réglages", "settings"], ["À propos", "about"]]) {
+for (const [label, file] of [["Lecteur", "now"], ["Écran", "displays"], ["Réglages", "settings"]]) {
   await nav(label);
   await page.waitForTimeout(400);
   await shot(file);
 }
-await nav("Réglages");
-for (const tab of await page.getByRole("tab").all()) await tab.click();
-await page.getByRole("tab", { name: "Général" }).click();
+for (const [name, file] of [["Musique", "sources"], ["Raccourcis clavier", "keys"], ["Avancé", "advanced"], ["Général", "general"]]) {
+  await tab(name);
+  await shot(file);
+}
 await page.getByRole("combobox", { name: "Langue" }).selectOption("en");
 await page.waitForTimeout(500);
 await page.reload();
-await page.locator("nav").getByRole("button", { name: "Lyric Styles" }).waitFor();
-await nav("Import Lyrics");
+await page.locator("nav").getByRole("button", { name: "Look" }).waitFor();
+await nav("Lyrics");
 assert.equal(await page.getByText("Demo", { exact: false }).count() > 0, true);
 
 await browser.close();

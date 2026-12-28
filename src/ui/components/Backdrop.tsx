@@ -9,7 +9,7 @@ export function Backdrop() {
   const { settings, setLook } = useStore();
   const { backdrop, palette, halo } = settings.look;
   return (
-    <Panel title={t("back.title")} className="xl:col-span-2">
+    <Panel title={t("back.title")} >
       <Toggle label={t("back.enable")} checked={!halo && backdrop !== null} disabled={halo} onChange={(on) => setLook({ backdrop: on ? palette.background : null })} />
       {halo && <p className="text-xs text-muted">{t("back.haloOn")}</p>}
       {!halo && backdrop !== null && (

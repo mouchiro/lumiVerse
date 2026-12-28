@@ -27,7 +27,7 @@ export function Presets() {
   };
 
   return (
-    <Panel title={t("styles.presets")} actions={
+    <Panel actions={
       <>
         <FileButton accept=".json" onFile={load}><Upload size={14} /> {t("act.import")}</FileButton>
         <button className="btn" onClick={() => saveFile("lumiverse-presets.json", JSON.stringify({ presets }, null, 2)).catch(fail)}><Download size={14} /> {t("act.export")}</button>

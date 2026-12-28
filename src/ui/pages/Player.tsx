@@ -11,7 +11,7 @@ import { alignLine, clock, resolveLyrics, setSongOffset, songOffset, timedLyrics
 import { useStore } from "../../state/store";
 import { Empty, Select } from "../components/controls";
 import { Grain } from "../components/Grain";
-import { OverlayButton } from "./Home";
+import { OverlayButton } from "../components/OverlayButton";
 
 const send = (action: string, value = 0) => call("media_command", { action, value }).catch(useStore.getState().fail);
 
@@ -143,6 +143,30 @@ function Lyrics({ align, view }: { align: boolean; view: "wordly" | "liner" }) {
   );
 }
 
+function Start() {
+  const t = useT();
+  const go = useStore((s) => s.go);
+  return (
+    <div className="grid h-full place-items-center">
+      <div className="max-w-md">
+        <h1 className="display text-3xl">{t("start.title")}</h1>
+        <ol className="mt-5 space-y-4">
+          {([1, 2, 3] as const).map((n) => (
+            <li key={n} className="flex gap-3">
+              <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-raised text-sm font-semibold text-accent">{n}</span>
+              <span className="pt-0.5">{t(`start.${n}`)}</span>
+            </li>
+          ))}
+        </ol>
+        <div className="mt-6 flex flex-wrap gap-2">
+          <button className="btn" onClick={() => go("look")}>{t("start.look")}</button>
+          <button className="btn" onClick={() => go("settings")}>{t("start.help")}</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function Player() {
   const t = useT();
   const { playback, lyrics, lyricsStatus, lyricsSource, settings, presets, set, setLook, go } = useStore();
@@ -163,7 +187,7 @@ export function Player() {
           </div>
           <div>
             <p className="display truncate text-2xl">{playback?.track.title ?? t("home.nothing")}</p>
-            <p className="truncate text-sm text-muted">{playback ? `${playback.track.artist}  |  ${playback.sourceName}` : t("home.nothingHint")}</p>
+            {playback && <p className="truncate text-sm text-muted">{playback.track.artist}  |  {playback.sourceName}</p>}
           </div>
           <Seek />
           <Transport />
@@ -208,7 +232,8 @@ export function Player() {
           <div className="min-h-0 flex-1">
             {lyrics
               ? <Lyrics key={settings.playerView} align={align} view={settings.playerView} />
-              : <div className="grid h-full place-items-center"><Empty>{t(!playback ? "status.noPlayer" : lyricsStatus === "loading" ? "status.loading" : lyricsStatus === "offline" ? "status.offline" : "status.missing")}</Empty></div>}
+              : !playback ? <Start />
+              : <div className="grid h-full place-items-center"><Empty>{t(lyricsStatus === "loading" ? "status.loading" : lyricsStatus === "offline" ? "status.offline" : "status.missing")}</Empty></div>}
           </div>
           {lyrics && <p className="pt-2 text-right text-xs text-muted">{t(lyrics.lines.every((l) => l.exactWords) ? "now.exact" : lyrics.lines.some((l) => l.exactWords) ? "now.partial" : settings.guessWords ? "now.estimated" : "now.lineOnly")}. {t("now.source")}: {lyricsSource}</p>}
         </section>

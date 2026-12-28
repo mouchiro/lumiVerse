@@ -4,7 +4,7 @@ import { useT } from "../../i18n";
 import { useStore } from "../../state/store";
 import { ColorInput, Panel, Slider, Toggle } from "./controls";
 
-export function Halo({ className = "xl:col-span-2" }: { className?: string }) {
+export function Halo({ className = "" }: { className?: string }) {
   const t = useT();
   const { settings, setLook } = useStore();
   const { halo, haloFollow, grain } = settings.look;

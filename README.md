@@ -6,11 +6,11 @@ Paroles synchronisées sur le bureau pour Windows et macOS. LumiVerse suit le le
 
 Captures de l'interface de l'application, avec les paroles d'exemple intégrées.
 
-![Accueil et préréglages](docs/images/accueil.png)
+![Lecteur au premier lancement](docs/images/accueil.png)
 
 ![Choix du style de paroles avec aperçu en direct](docs/images/styles.png)
 
-![Palettes de couleurs et lueur des bords](docs/images/couleurs.png)
+![Onglet Couleurs de la page Apparence](docs/images/couleurs.png)
 
 ## Fonctions
 
@@ -25,7 +25,7 @@ Captures de l'interface de l'application, avec les paroles d'exemple intégrées
 
 ### Windows 10 et 11
 
-Téléchargez l'installateur depuis la [dernière version publiée](https://github.com/mouchiro/lumiVerse/releases/latest). Lancez l'installateur `LumiVerse_1.11.0_x64-setup.exe`. Il n'est pas signé : si SmartScreen s'affiche, choisissez « Informations complémentaires » puis « Exécuter quand même ».
+Téléchargez l'installateur depuis la [dernière version publiée](https://github.com/mouchiro/lumiVerse/releases/latest). Lancez l'installateur `LumiVerse_1.12.0_x64-setup.exe`. Il n'est pas signé : si SmartScreen s'affiche, choisissez « Informations complémentaires » puis « Exécuter quand même ».
 
 ### macOS 15 et plus (Apple Silicon)
 
@@ -35,7 +35,7 @@ Construisez l'application sur un Mac avec `npm ci && npm run app:build`. Autoris
 
 1. Ouvrez `chrome://extensions` ou `edge://extensions` et activez le mode développeur.
 2. Choisissez « Charger l'extension non empaquetée » et sélectionnez le dossier `extension`.
-3. Dans LumiVerse, ouvrez « Sources musicales » et copiez le code d'association.
+3. Dans LumiVerse, ouvrez « Réglages », onglet « Musique », et copiez le code d'association.
 4. Collez le code dans l'extension puis associez.
 
 ## Paroles
