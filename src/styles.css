@@ -24,11 +24,10 @@ html.overlay, html.overlay body { background: transparent; }
 
 @layer components {
   .panel { @apply rounded-2xl border border-line bg-card p-5; }
-  .nav-item { @apply relative grid size-11 shrink-0 place-items-center rounded-xl text-muted hover:text-fg aria-[current=page]:text-fg; }
+  .nav-item { @apply relative flex h-14 w-20 shrink-0 flex-col items-center justify-center gap-1.5 rounded-xl text-muted hover:text-fg aria-[current=page]:text-fg; }
   .nav-item svg { transition: transform 0.35s var(--ease-premium); }
   .nav-item:hover svg { transform: translateY(-2px); }
-  .nav-item[aria-current="page"] svg { transform: translateX(2px); }
-  .nav-marker { @apply pointer-events-none absolute top-0 left-0 size-11 rounded-xl border border-line bg-raised; transition: transform 0.45s var(--ease-premium); }
+  .nav-marker { @apply pointer-events-none absolute top-0 left-0 h-14 w-20 rounded-xl border border-line bg-raised; transition: transform 0.45s var(--ease-premium); }
   .nav-marker::before { content: ""; @apply absolute top-3 bottom-3 -left-px w-0.5 bg-accent; }
   .display { font-stretch: 125%; font-weight: 800; letter-spacing: -0.015em; }
   .btn { @apply inline-flex items-center gap-2 rounded-xl border border-transparent bg-raised px-3.5 py-2 text-sm hover:border-accent disabled:cursor-default disabled:opacity-40; }

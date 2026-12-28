@@ -1,5 +1,6 @@
 import { mix, rgba } from "../../core/color";
-import { at, back, cased, colorFor, easeOut, font, layout, rand, text, type Frame } from "../util";
+import { at, back, cased, colorFor, easeOut, font, rand, text, type Frame } from "../util";
+import { drawPage } from "./paper";
 import { amount, size, spread, tilt, type StyleDef } from "./types";
 
 const started = (f: Frame) => f.words.filter((w) => w.started);
@@ -60,37 +61,7 @@ export const extra: StyleDef[] = [
     },
   },
   {
-    id: "page", name: "Page", category: "Minimal", params: [size(), spread()],
-    draw(f) {
-      const pal = f.look.palette;
-      const w = f.w * 0.82, left = (f.w - w) / 2;
-      f.ctx.fillStyle = mix("#ffffff", pal.highlight, 0.08);
-      f.ctx.fillRect(left, f.h * 0.07, w, f.h * 0.86);
-      f.ctx.save();
-      f.ctx.beginPath();
-      f.ctx.rect(left, f.h * 0.07, w, f.h * 0.86);
-      f.ctx.clip();
-      const px = f.h * 0.045 * f.params.size;
-      const gap = px * 1.9 * f.params.spread;
-      const slide = (1 - easeOut(f.enter)) * gap;
-      for (let d = -7; d <= 7; d++) {
-        const line = f.lines[f.index + d];
-        if (!line) continue;
-        const y = f.h / 2 + d * gap + slide;
-        const s = cased(f, line.text);
-        const s2 = fit(f, s, px, w * 0.9);
-        if (d) { font(f, s2); text(f, s, f.w / 2, y, { color: "#3a3740", alpha: Math.max(0.25, 0.85 - Math.abs(d) * 0.1) }); continue; }
-        for (const p of layout(f, px * 1.25, { cy: y, maxWidth: w * 0.9, maxHeight: gap * 2, align: "center" })) {
-          if (p.word.active) {
-            f.ctx.fillStyle = pal.highlight;
-            f.ctx.fillRect(p.x - p.width / 2 - 6 * f.unit, p.y - p.size * 0.6, p.width + 12 * f.unit, p.size * 1.2);
-          }
-          font(f, p.size);
-          text(f, p.text, p.x, p.y, { color: p.word.active ? "#ffffff" : "#141218" });
-        }
-      }
-      f.ctx.restore();
-    },
+    id: "page", name: "Page", category: "Minimal", params: [size(), spread()], draw: drawPage,
   },
   {
     id: "tower", name: "Tower", category: "Typography", params: [size(), spread()],
