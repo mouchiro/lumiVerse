@@ -55,4 +55,9 @@ jobs:
           if ! printf '%s\n' "${files[@]}" | grep -q '\.exe$'; then echo "no Windows installer"; exit 1; fi
           (cd extension && zip -qr ../extension.zip .)
           files+=(extension.zip)
+          # Fixed names give permanent links: releases/latest/download/<name>.
+          cp "$(find installers -name '*.exe' | head -n1)" LumiVerse-windows.exe
+          files+=(LumiVerse-windows.exe)
+          dmg="$(find installers -name '*.dmg' | head -n1)"
+          if [ -n "$dmg" ]; then cp "$dmg" LumiVerse-mac.dmg; files+=(LumiVerse-mac.dmg); fi
           gh release create "$version" "${files[@]}" --title "LumiVerse ${version#v}" --target "$GITHUB_SHA" --generate-notes
