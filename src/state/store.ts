@@ -126,7 +126,7 @@ export interface State {
   monitors: Display[];
   playback: Playback | null;
   lyrics: Lyrics | null;
-  lyricsStatus: "idle" | "loading" | "found" | "missing" | "offline";
+  lyricsStatus: "idle" | "loading" | "found" | "missing";
   lyricsSource: string;
   page: string;
   error: string | null;

@@ -61,6 +61,11 @@ export function Lights() {
       {native && scanning && <p className="text-sm text-muted xl:col-span-2">{t("lights.firstRun")}</p>}
       {scan?.errors.map((e) => <p key={e} className="text-sm text-bad xl:col-span-2">{e}</p>)}
 
+      <Panel className="xl:col-span-2">
+        <Toggle label={t("lights.pauseOthers")} checked={lights.pauseOthers} disabled={!native} onChange={(pauseOthers) => change({ pauseOthers })} />
+        <p className="text-xs text-muted">{t("lights.pauseHint")}</p>
+      </Panel>
+
       <Panel title={t("lights.pc")}>
         <Toggle label={t("lights.animate")} checked={lights.pcOn} disabled={!native} onChange={(pcOn) => change({ pcOn })} />
         <Leds colors={preview.pc} />

@@ -2,6 +2,7 @@ mod db;
 mod displays;
 mod lights;
 mod openrgb;
+mod rgbpause;
 mod seiren;
 mod media;
 
@@ -145,6 +146,20 @@ async fn lights_scan(app: AppHandle, state: State<'_, lights::Lights>) -> Result
     Ok(found)
 }
 
+// Async: waits for the answer to the Windows permission prompt.
+#[tauri::command]
+async fn rgb_pause(app: AppHandle, lights: State<'_, lights::Lights>, on: bool) -> Result<(), String> {
+    if !on {
+        rgbpause::resume();
+        return Ok(());
+    }
+    let dir = app.path().app_local_data_dir().map_err(|e| e.to_string())?;
+    tauri::async_runtime::spawn_blocking(move || rgbpause::pause(&dir)).await.map_err(|e| e.to_string())??;
+    // Devices the other programs were holding have to be taken over again.
+    lights.retake();
+    Ok(())
+}
+
 #[tauri::command]
 fn lights_mic(lights: State<lights::Lights>) -> Option<lights::Device> {
     let mic = lights::seiren();
@@ -255,7 +270,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             db_list, db_put, db_delete, write_text, playback_current, media_configure, source_status,
             new_bridge_token, media_command, list_displays, overlay_sync, set_close_to_tray, wallpaper, log_path,
-            lights_scan, lights_apply, lights_mic
+            lights_scan, lights_apply, lights_mic, rgb_pause
         ])
         .build(tauri::generate_context!())
         .map(|app| {

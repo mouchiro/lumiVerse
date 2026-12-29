@@ -13,6 +13,7 @@ const providers = [lrclib(), betterLyrics()];
 const isOnline = (source?: string) => providers.some((p) => p.id === source);
 /** Songs already re-searched for word timing since the app started. */
 const upgradeTried = new Set<string>();
+const retried = new Set<string>();
 const get = () => useStore.getState();
 
 export interface OverlayState {
@@ -81,7 +82,13 @@ export async function resolveLyrics(force = false) {
   } catch (e) {
     if (search !== request) return;
     console.warn("lyrics search failed", e);
-    useStore.setState({ lyricsStatus: "offline" });
+    useStore.setState({ lyricsStatus: "missing" });
+    // A provider that failed once often answers a little later.
+    const key = trackKey(track);
+    if (!retried.has(key)) {
+      retried.add(key);
+      setTimeout(() => search === request && void resolveLyrics(), 15000);
+    }
   } finally {
     clearTimeout(timeout);
   }
@@ -186,7 +193,6 @@ export function overlayMessage(status: State["lyricsStatus"], hasPlayback: boole
   if (!hasPlayback) return t("status.noPlayer");
   if (status === "loading") return t("status.loading");
   if (status === "missing") return t("status.missing");
-  if (status === "offline") return t("status.offline");
   return null;
 }
 

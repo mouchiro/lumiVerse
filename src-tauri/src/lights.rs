@@ -428,6 +428,7 @@ struct State {
     config: Config,
     devices: Vec<Device>,
     running: bool,
+    retake: bool,
 }
 
 #[derive(Default, Clone)]
@@ -588,6 +589,11 @@ impl Lights {
         self.0.lock().unwrap_or_else(|e| e.into_inner())
     }
 
+    /// Sends the mode selection and colors again on the next frame.
+    pub fn retake(&self) {
+        self.lock().retake = true;
+    }
+
     /// Stores the settings and starts the animation thread when something is on.
     pub fn apply(&self, config: Config, mut notify: impl FnMut(Preview) + Send + 'static) {
         let mut state = self.lock();
@@ -623,6 +629,11 @@ impl Lights {
                 }
                 (state.config.clone(), if done { Vec::new() } else { state.devices.clone() })
             };
+            if std::mem::take(&mut self.lock().retake) {
+                output.held.clear();
+                output.last.clear();
+                output.mic = None;
+            }
             let dropped: Vec<String> = output
                 .held
                 .keys()

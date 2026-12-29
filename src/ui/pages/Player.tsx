@@ -233,7 +233,7 @@ export function Player() {
             {lyrics
               ? <Lyrics key={settings.playerView} align={align} view={settings.playerView} />
               : !playback ? <Start />
-              : <div className="grid h-full place-items-center"><Empty>{t(lyricsStatus === "loading" ? "status.loading" : lyricsStatus === "offline" ? "status.offline" : "status.missing")}</Empty></div>}
+              : <div className="grid h-full place-items-center"><Empty>{t(lyricsStatus === "loading" ? "status.loading" : "status.missing")}</Empty></div>}
           </div>
           {lyrics && <p className="pt-2 text-right text-xs text-muted">{t(lyrics.lines.every((l) => l.exactWords) ? "now.exact" : lyrics.lines.some((l) => l.exactWords) ? "now.partial" : settings.guessWords ? "now.estimated" : "now.lineOnly")}. {t("now.source")}: {lyricsSource}</p>}
         </section>

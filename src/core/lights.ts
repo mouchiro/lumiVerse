@@ -3,8 +3,8 @@ import type { Look } from "./types";
 export const EFFECTS = ["static", "breath", "wave", "cycle", "chase"] as const;
 export type Effect = (typeof EFFECTS)[number];
 
-export interface LightSettings { motion: Effect; colors: string[]; speed: number; brightness: number; off: string[]; pcOn: boolean; roomOn: boolean; pcFollow: boolean }
-export const DEFAULT_LIGHTS: LightSettings = { motion: "static", colors: ["#dcf5c8", "#3b82f6", "#ff7a1a"], speed: 30, brightness: 80, off: [], pcOn: true, roomOn: true, pcFollow: true };
+export interface LightSettings { motion: Effect; colors: string[]; speed: number; brightness: number; off: string[]; pcOn: boolean; roomOn: boolean; pcFollow: boolean; pauseOthers: boolean }
+export const DEFAULT_LIGHTS: LightSettings = { motion: "static", colors: ["#dcf5c8", "#3b82f6", "#ff7a1a"], speed: 30, brightness: 80, off: [], pcOn: true, roomOn: true, pcFollow: true, pauseOthers: false };
 
 /** How the room moves for each family of lyric styles. */
 const ROOM_EFFECTS: Record<string, Effect> = {

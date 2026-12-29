@@ -25,7 +25,7 @@ Captures de l'interface de l'application, avec les paroles d'exemple intégrées
 
 ### Windows 10 et 11
 
-Téléchargez l'installateur depuis la [dernière version publiée](https://github.com/mouchiro/lumiVerse/releases/latest). Lancez l'installateur `LumiVerse_1.12.1_x64-setup.exe`. Il n'est pas signé : si SmartScreen s'affiche, choisissez « Informations complémentaires » puis « Exécuter quand même ».
+Téléchargez l'installateur depuis la [dernière version publiée](https://github.com/mouchiro/lumiVerse/releases/latest). Lancez l'installateur `LumiVerse_1.13.0_x64-setup.exe`. Il n'est pas signé : si SmartScreen s'affiche, choisissez « Informations complémentaires » puis « Exécuter quand même ».
 
 ### macOS 15 et plus (Apple Silicon)
 

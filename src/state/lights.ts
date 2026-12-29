@@ -30,8 +30,23 @@ export const useLights = create<LightsState>((set) => ({
 
 export async function startLights() {
   let sent = "";
+  let paused = false;
+  const pauseOthers = async (wanted: boolean) => {
+    if (!native || wanted === paused) return;
+    paused = wanted;
+    try {
+      await call("rgb_pause", { on: wanted });
+      // The helper needs a moment to stop everything before devices are listed again.
+      if (wanted) setTimeout(() => void useLights.getState().search(), 6000);
+    } catch (e) {
+      const { settings, set, fail } = useStore.getState();
+      set({ lights: { ...settings.lights, pauseOthers: false } });
+      fail(e);
+    }
+  };
   const push = () => {
-    const { settings } = useStore.getState();
+    const { settings, ready } = useStore.getState();
+    if (ready) void pauseOthers(settings.lights.pauseOthers);
     const config = lightsConfig(settings.lights, settings.look, styleById(settings.look.styleId).category);
     const next = JSON.stringify(config);
     if (next === sent) return;
