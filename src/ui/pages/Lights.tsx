@@ -46,7 +46,7 @@ export function Lights() {
   const lights = settings.lights;
   const change = (patch: Partial<LightSettings>) => set({ lights: { ...lights, ...patch } });
   const style = styleById(settings.look.styleId);
-  const room = roomAmbience(settings.look, style.category);
+  const room = roomAmbience(settings.look, style.category, lights.motion);
   const found = (group: Device["group"]) => scan?.devices.filter((d) => d.group === group) ?? [];
 
   return (
@@ -64,7 +64,7 @@ export function Lights() {
       <Panel title={t("lights.pc")}>
         <Toggle label={t("lights.animate")} checked={lights.pcOn} disabled={!native} onChange={(pcOn) => change({ pcOn })} />
         <Leds colors={preview.pc} />
-        <Select label={t("lights.effect")} value={lights.effect} options={EFFECTS.map((e) => [e, t(`lights.fx.${e}`)])} onChange={(effect) => change({ effect })} />
+        <Select label={t("lights.effect")} value={lights.motion} options={EFFECTS.map((e) => [e, t(`lights.fx.${e}`)])} onChange={(motion) => change({ motion })} />
         <Toggle label={t("lights.followPalette")} checked={lights.pcFollow} onChange={(pcFollow) => change({ pcFollow })} />
         {lights.pcFollow ? <Swatches colors={room.colors} /> : lights.colors.map((color, i) => (
           <ColorInput key={i} label={`${t("lights.color")} ${i + 1}`} value={color} onChange={(v) => change({ colors: lights.colors.map((c, k) => (k === i ? v : c)) })} />

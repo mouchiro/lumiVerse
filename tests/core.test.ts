@@ -161,9 +161,10 @@ describe("room ambience", () => {
   });
 
   it("takes its colors and movement from the current lyric style", () => {
-    const calm = roomAmbience(DEFAULT_LOOK, "Minimal");
+    const calm = roomAmbience(DEFAULT_LOOK, "Minimal", "wave");
     expect(calm.effect).toBe("breath");
     expect(calm.colors[0]).toBe(DEFAULT_LOOK.palette.primary);
-    expect(roomAmbience(DEFAULT_LOOK, "Dynamic").effect).toBe("chase");
+    expect(roomAmbience(DEFAULT_LOOK, "Dynamic", "wave").effect).toBe("chase");
+    expect(roomAmbience(DEFAULT_LOOK, "Dynamic", "static").effect).toBe("static");
   });
 });

@@ -451,12 +451,13 @@ struct Output {
     openrgb: Option<TcpStream>,
     mic: Option<crate::seiren::Mic>,
     held: HashMap<String, Device>,
-    last: HashMap<String, Instant>,
+    last: HashMap<String, (Instant, Vec<Rgb>)>,
+    retry: HashMap<String, Instant>,
 }
 
 impl Output {
     fn new() -> io::Result<Self> {
-        Ok(Output { udp: UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0))?, openrgb: None, mic: None, held: HashMap::new(), last: HashMap::new() })
+        Ok(Output { udp: UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0))?, openrgb: None, mic: None, held: HashMap::new(), last: HashMap::new(), retry: HashMap::new() })
     }
 
     fn openrgb(&mut self) -> io::Result<&mut TcpStream> {
@@ -493,6 +494,7 @@ impl Output {
 
     /// Puts back what can be: OpenRGB colors and the microphone's color cycle. WLED returns to its own effect by itself.
     fn release(&mut self, id: &str) {
+        self.last.remove(id);
         let Some(device) = self.held.remove(id) else { return };
         if device.kind == "openrgb" {
             if let Ok(stream) = self.openrgb() {
@@ -514,17 +516,29 @@ impl Output {
             "razer" => 66,
             _ => 45,
         });
-        if self.last.get(&device.id).is_some_and(|at| at.elapsed() < interval) {
+        if self.retry.get(&device.id).is_some_and(|at| Instant::now() < *at) {
+            return Ok(());
+        }
+        if self.last.get(&device.id).is_some_and(|(at, _)| at.elapsed() < interval) {
+            return Ok(());
+        }
+        let group = if device.group == "pc" { &config.pc } else { &config.room };
+        let colors: Vec<Rgb> = group.colors.iter().filter_map(|c| parse_hex(c)).collect();
+        let leds = if device.kind == "wled" { WLED_LEDS } else { device.leds };
+        let out = frame(&group.effect, &colors, leds, t, config.speed, config.brightness);
+        // Rewriting an unchanged color makes some devices blink. Network lamps still need a reminder.
+        let refresh = match device.kind {
+            "wled" => Some(Duration::from_secs(1)),
+            "govee" | "lifx" => Some(Duration::from_secs(5)),
+            _ => None,
+        };
+        if self.last.get(&device.id).is_some_and(|(at, sent)| *sent == out && refresh.is_none_or(|r| at.elapsed() < r)) {
             return Ok(());
         }
         if !self.held.contains_key(&device.id) {
             self.take(device)?;
             self.held.insert(device.id.clone(), device.clone());
         }
-        let group = if device.group == "pc" { &config.pc } else { &config.room };
-        let colors: Vec<Rgb> = group.colors.iter().filter_map(|c| parse_hex(c)).collect();
-        let leds = if device.kind == "wled" { WLED_LEDS } else { device.leds };
-        let out = frame(&group.effect, &colors, leds, t, config.speed, config.brightness);
         match device.kind {
             "openrgb" => update_leds(self.openrgb()?, device.index, &out)?,
             "razer" => self.light_mic(&out)?,
@@ -543,7 +557,7 @@ impl Output {
                 self.udp.send_to(&lifx_packet(102, device.mac, false, &lifx_color(out[0], 100)), device.addr.unwrap())?;
             }
         }
-        self.last.insert(device.id.clone(), Instant::now());
+        self.last.insert(device.id.clone(), (Instant::now(), out));
         Ok(())
     }
 }
@@ -637,7 +651,8 @@ impl Lights {
                             output.mic = None;
                             output.held.remove(&device.id);
                         }
-                        output.last.insert(device.id.clone(), Instant::now() + Duration::from_secs(2));
+                        output.last.remove(&device.id);
+                        output.retry.insert(device.id.clone(), Instant::now() + Duration::from_secs(2));
                         if failed.insert(device.id.clone()) {
                             log::warn!("{}: {e}", device.name);
                         }
