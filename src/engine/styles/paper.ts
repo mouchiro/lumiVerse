@@ -1,4 +1,5 @@
-import { easeOut, rand, cased, type Frame } from "../util";
+import type { Line } from "../../core/types";
+import { clamp, easeInOut, easeOut, rand, cased, type Frame } from "../util";
 
 // Filler text of the printed page, written for this style.
 const PROSE = [
@@ -16,8 +17,8 @@ const PAPER = "#f4f3ee";
 const INK = "#26342f";
 const YELLOW = "#f5e616";
 
-/** The k-th sentence of a row: stepping through the list keeps neighbors different. */
-const sentence = (seed: number, k = 0) => PROSE[(Math.floor(rand(seed) * PROSE.length) + k * 3) % PROSE.length];
+/** The k-th sentence of a row, drawn at random so that rows do not look alike. */
+const sentence = (seed: number, k = 0) => PROSE[Math.floor(rand(seed * 1.7 + k * 7.3) * PROSE.length)];
 
 /** A pale highlight color would not show on paper: the marker turns yellow instead. */
 function marker(color: string) {
@@ -26,11 +27,27 @@ function marker(color: string) {
   return light > 0.8 ? { fill: YELLOW, ink: INK } : { fill: color, ink: light < 0.45 ? "#ffffff" : INK };
 }
 
+/** Text rows from one lyric line to the next. */
+const SPACING = 4;
+const widths = new Map<string, number>();
+
+/** Cached for the serif prose only: the lyric font may still be loading. */
+function measure(ctx: CanvasRenderingContext2D, s: string) {
+  const key = `${ctx.font}|${s}`;
+  let width = widths.get(key);
+  if (width === undefined) {
+    if (widths.size > 4000) widths.clear();
+    widths.set(key, (width = ctx.measureText(s).width));
+  }
+  return width;
+}
+
 export function drawPage(f: Frame) {
   const { ctx } = f;
   const px = f.h * 0.085 * f.params.size;
   const gap = px * 1.32 * f.params.spread;
   const bold = `800 ${px}px ${f.look.typography.family}, system-ui, sans-serif`;
+  const serif = `400 ${px}px ${SERIF}`;
 
   ctx.save();
   ctx.fillStyle = PAPER;
@@ -38,70 +55,100 @@ export function drawPage(f: Frame) {
   ctx.textBaseline = "middle";
   ctx.textAlign = "left";
   ctx.letterSpacing = "0px";
-
   ctx.font = bold;
   const space = ctx.measureText(" ").width;
-  let total = -space;
-  const words = f.words.map((word) => {
-    const s = cased(f, word.text);
-    const width = ctx.measureText(s).width;
-    const x = total + space;
-    total = x + width;
-    return { word, s, x, width };
-  });
 
-  // The view follows the voice along a line too long to fit.
-  let current = -1;
-  words.forEach((w, i) => { if (w.word.started) current = i; });
-  const middle = (i: number) => words[i].x + words[i].width / 2;
-  let focus = total / 2;
-  if (total > f.w * 0.84 && words.length) {
-    const i = Math.max(0, current);
-    const from = middle(Math.max(0, i - 1));
-    focus = from + (middle(i) - from) * (current < 0 ? 1 : easeOut(words[i].word.in));
+  // Every sung line has its own fixed place on one large page.
+  const printed: Line[] = f.lines.filter((l) => l.words.length && l.text.trim());
+  const place = (i: number) => {
+    ctx.font = bold;
+    let total = -space;
+    const words = printed[i].words.map((word) => {
+      const s = cased(f, word.text);
+      const width = ctx.measureText(s).width;
+      const x = total + space;
+      total = x + width;
+      return { s, x, width };
+    });
+    return { words, total, left: (rand(i * 7 + 3) - 0.5) * f.w * 0.8 - total / 2, y: i * SPACING * gap };
+  };
+
+  // Where the camera looks on line i: its middle, or along the words when it is too long to fit.
+  const view = (i: number) => {
+    const { words, total, left, y } = place(i);
+    let x = total / 2;
+    if (total > f.w * 0.84) {
+      const sung = printed[i].words;
+      let n = 0;
+      while (n + 1 < sung.length && sung[n + 1].start <= f.t) n++;
+      const middle = (k: number) => words[k].x + words[k].width / 2;
+      const from = middle(Math.max(0, n - 1));
+      x = from + (middle(n) - from) * easeOut(clamp((f.t - sung[n].start) / 0.35));
+    }
+    return { x: left + x, y };
+  };
+
+  // The camera leaves shortly before a line is sung. Blending the moves in order keeps it continuous.
+  let next = 0;
+  while (next < printed.length && printed[next].start - 0.7 <= f.t) next++;
+  let camera = printed.length ? view(Math.max(0, next - 4)) : { x: 0, y: 0 };
+  for (let i = Math.max(1, next - 3); i < next; i++) {
+    const k = easeInOut(clamp((f.t - (printed[i].start - 0.7)) / 1.2));
+    const to = view(i);
+    camera = { x: camera.x + (to.x - camera.x) * k, y: camera.y + (to.y - camera.y) * k };
   }
-  const start = f.w / 2 - focus;
+  const ox = f.w / 2 - camera.x;
+  const oy = f.h / 2 - camera.y;
 
-  // A new line arrives as a quick, blurred turn of the page.
-  const arrive = 1 - easeOut(f.enter);
-  const slide = arrive * f.h * 0.6;
-  if (arrive > 0.02) ctx.filter = `blur(${arrive * px * 0.35}px)`;
-  const drift = (f.t % 20) * f.unit * 2;
+  // Prose laid from a fixed point of the page, outwards, so it never changes while the camera moves.
+  const prose = (from: number, y: number, seed: number, step: 1 | -1) => {
+    let x = from;
+    for (let k = 0; k < 40; k++) {
+      const s = `${sentence(seed, k)} `;
+      const width = measure(ctx, s);
+      const at = step > 0 ? x : x - width;
+      if (at + width + ox > 0 && at + ox < f.w) ctx.fillText(s, at + ox, y + oy);
+      x += width * step;
+      if (step > 0 ? x + ox > f.w : x + ox < 0) break;
+    }
+  };
 
-  const rows = Math.ceil(f.h / 2 / gap) + 1;
-  for (let d = -rows; d <= rows; d++) {
-    if (!d) continue;
-    ctx.font = `${d < -1 ? "italic " : ""}400 ${px}px ${SERIF}`;
-    ctx.fillStyle = INK;
-    const seed = f.index * 31 + d;
-    let s = sentence(seed);
-    for (let k = 1; ctx.measureText(s).width < f.w * 1.8 + total; k++) s += " " + sentence(seed, k);
-    ctx.fillText(s, -f.w * 0.25 - rand(seed) * f.w * 0.3 + (start - f.w / 2) * 0.35 - drift, f.h / 2 + d * gap + slide);
-  }
-
-  const y = f.h / 2 + slide;
   const { fill, ink } = marker(f.look.palette.highlight);
-  const spoken = words[current];
-  const end = spoken ? spoken.x + spoken.width * (spoken.word.active ? Math.max(0.15, spoken.word.sung) : 1) : 0;
-  if (spoken) {
-    ctx.fillStyle = fill;
-    ctx.beginPath();
-    ctx.roundRect(start - px * 0.14, y - px * 0.62, end + px * 0.28, px * 1.2, px * 0.14);
-    ctx.fill();
-  }
+  const first = Math.floor((camera.y - f.h / 2) / gap) - 1;
+  const last = Math.ceil((camera.y + f.h / 2) / gap) + 1;
+  for (let row = first; row <= last; row++) {
+    const i = row / SPACING;
+    ctx.fillStyle = INK;
+    if (!Number.isInteger(i) || i < 0 || i >= printed.length) {
+      ctx.font = `${rand(row * 5) > 0.7 ? "italic " : ""}${serif}`;
+      // The row starts well left of anywhere the camera can go.
+      prose(-f.w * (4 + rand(row) * 0.4), row * gap, row * 31, 1);
+      continue;
+    }
 
-  ctx.font = bold;
-  for (const w of words) {
-    ctx.fillStyle = spoken && w.x < end ? ink : INK;
-    ctx.fillText(w.s, start + w.x, y);
-  }
+    const { words, total, left, y } = place(i);
+    ctx.font = serif;
+    prose(left - space, y, i * 13 + 1, -1);
+    prose(left + total + space, y, i * 13 + 2, 1);
 
-  // The prose runs into the lyric line on both sides.
-  ctx.font = `400 ${px}px ${SERIF}`;
-  ctx.fillStyle = INK;
-  ctx.textAlign = "right";
-  ctx.fillText(`${sentence(f.index * 13 + 1)} `, start - space, y);
-  ctx.textAlign = "left";
-  ctx.fillText(` ${sentence(f.index * 13 + 2)}`, start + total + space, y);
+    // The marker follows the voice and stays on the lines already sung.
+    let n = -1;
+    printed[i].words.forEach((w, k) => { if (w.start <= f.t) n = k; });
+    let end = 0;
+    if (n >= 0) {
+      const w = printed[i].words[n];
+      const done = clamp((f.t - w.start) / Math.max(0.05, w.end - w.start));
+      end = words[n].x + words[n].width * Math.max(0.15, done);
+      ctx.fillStyle = fill;
+      ctx.beginPath();
+      ctx.roundRect(left + ox - px * 0.14, y + oy - px * 0.62, end + px * 0.28, px * 1.2, px * 0.14);
+      ctx.fill();
+    }
+    ctx.font = bold;
+    for (const w of words) {
+      ctx.fillStyle = n >= 0 && w.x < end ? ink : INK;
+      ctx.fillText(w.s, left + ox + w.x, y + oy);
+    }
+  }
   ctx.restore();
 }

@@ -173,12 +173,14 @@ export class LyricRenderer {
     }
     const unit = (Math.min(w / 1024, h / 576) * look.typography.size) / 100;
     const base = { ctx: this.ctx, w, h, t, clock, look, unit, params: paramsFor(style, look.styleParams[style.id]) };
-    const index = lyrics ? lineIndexAt(lyrics.lines, t) : -1;
+    let index = lyrics ? lineIndexAt(lyrics.lines, t) : -1;
+    const stays = !!style.persistent && !!lyrics?.lines.length;
+    if (stays) index = Math.max(0, index);
     const line = lyrics?.lines[index];
     // A line stays up briefly after its end, then the screen clears for instrumentals.
     const next = lyrics?.lines[index + 1];
     const hold = line ? Math.min(next?.start ?? line.end + 2.5, line.end + 2.5) : 0;
-    if (!lyrics || !line || t >= hold) {
+    if (!lyrics || !line || (t >= hold && !stays)) {
       const f = base as unknown as Frame;
       if (scene.message) {
         font(f, Math.max(14, 30 * unit));

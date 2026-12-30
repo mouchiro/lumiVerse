@@ -61,7 +61,7 @@ export const extra: StyleDef[] = [
     },
   },
   {
-    id: "page", name: "Page", category: "Minimal", params: [size(), spread()], draw: drawPage,
+    id: "page", name: "Page", category: "Minimal", params: [size(), spread()], draw: drawPage, persistent: true,
   },
   {
     id: "tower", name: "Tower", category: "Typography", params: [size(), spread()],

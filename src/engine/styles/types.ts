@@ -9,6 +9,8 @@ export interface StyleDef {
   category: "Minimal" | "Typography" | "Distortion" | "3D" | "Particles" | "Dynamic" | "Cinematic";
   params: Param[];
   distortion?: Distortion;
+  /** Stays on screen between lines instead of clearing during instrumentals. */
+  persistent?: boolean;
   draw(f: Frame): void;
 }
 
