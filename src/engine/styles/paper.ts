@@ -1,5 +1,5 @@
 import type { Line } from "../../core/types";
-import { clamp, easeInOut, easeOut, rand, cased, type Frame } from "../util";
+import { clamp, rand, cased, type Frame } from "../util";
 
 // Filler text of the printed page, written for this style.
 const PROSE = [
@@ -29,6 +29,9 @@ function marker(color: string) {
 
 /** Text rows from one lyric line to the next. */
 const SPACING = 4;
+/** The camera leaves this long before a line is sung and takes TRAVEL seconds to reach it. */
+const LEAD = 0.9;
+const TRAVEL = 1.8;
 const widths = new Map<string, number>();
 
 /** Cached for the serif prose only: the lyric font may still be loading. */
@@ -40,6 +43,29 @@ function measure(ctx: CanvasRenderingContext2D, s: string) {
     widths.set(key, (width = ctx.measureText(s).width));
   }
   return width;
+}
+
+/**
+ * Position along a long line, from one word to the next, averaged over the time around now
+ * so that the camera never starts or stops abruptly.
+ */
+function glide(line: Line, middles: number[], t: number) {
+  const at = (time: number) => {
+    let n = 0;
+    while (n + 1 < middles.length && line.words[n + 1].start <= time) n++;
+    if (n + 1 >= middles.length) return middles[n];
+    const span = line.words[n + 1].start - line.words[n].start;
+    const k = clamp((time - line.words[n].start) / Math.max(0.05, span));
+    return middles[n] + (middles[n + 1] - middles[n]) * k;
+  };
+  let sum = 0;
+  let weights = 0;
+  for (let i = -12; i <= 12; i++) {
+    const weight = 13 - Math.abs(i);
+    sum += at(t + i * 0.08) * weight;
+    weights += weight;
+  }
+  return sum / weights;
 }
 
 export function drawPage(f: Frame) {
@@ -77,23 +103,16 @@ export function drawPage(f: Frame) {
   const view = (i: number) => {
     const { words, total, left, y } = place(i);
     let x = total / 2;
-    if (total > f.w * 0.84) {
-      const sung = printed[i].words;
-      let n = 0;
-      while (n + 1 < sung.length && sung[n + 1].start <= f.t) n++;
-      const middle = (k: number) => words[k].x + words[k].width / 2;
-      const from = middle(Math.max(0, n - 1));
-      x = from + (middle(n) - from) * easeOut(clamp((f.t - sung[n].start) / 0.35));
-    }
+    if (total > f.w * 0.84) x = glide(printed[i], words.map((w) => w.x + w.width / 2), f.t);
     return { x: left + x, y };
   };
 
-  // The camera leaves shortly before a line is sung. Blending the moves in order keeps it continuous.
+  // Blending the moves in order keeps the camera continuous when lines follow closely.
   let next = 0;
-  while (next < printed.length && printed[next].start - 0.7 <= f.t) next++;
+  while (next < printed.length && printed[next].start - LEAD <= f.t) next++;
   let camera = printed.length ? view(Math.max(0, next - 4)) : { x: 0, y: 0 };
   for (let i = Math.max(1, next - 3); i < next; i++) {
-    const k = easeInOut(clamp((f.t - (printed[i].start - 0.7)) / 1.2));
+    const k = (1 - Math.cos(Math.PI * clamp((f.t - (printed[i].start - LEAD)) / TRAVEL))) / 2;
     const to = view(i);
     camera = { x: camera.x + (to.x - camera.x) * k, y: camera.y + (to.y - camera.y) * k };
   }
