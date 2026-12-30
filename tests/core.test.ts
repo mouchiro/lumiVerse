@@ -1,3 +1,5 @@
+import pkg from "../package.json";
+import tauri from "../src-tauri/tauri.conf.json";
 import { DEFAULT_LIGHTS, lightsConfig, roomAmbience } from "../src/core/lights";
 import { DEFAULT_LOOK } from "../src/core/defaults";
 import { backdropColor, haloPalette } from "../src/core/color";
@@ -167,4 +169,9 @@ describe("room ambience", () => {
     expect(roomAmbience(DEFAULT_LOOK, "Dynamic", "wave").effect).toBe("chase");
     expect(roomAmbience(DEFAULT_LOOK, "Dynamic", "static").effect).toBe("static");
   });
+});
+
+// The updater compares the installed version with the release tag, taken from package.json.
+it("keeps the version numbers in step", () => {
+  expect(tauri.version).toBe(pkg.version);
 });

@@ -6,6 +6,7 @@ import { useT } from "../i18n";
 import { native, os } from "../platform";
 import { runAction } from "../state/controller";
 import { useStore } from "../state/store";
+import { UpdateBanner } from "./components/UpdateBanner";
 import { Appearance } from "./pages/Appearance";
 import { Displays } from "./pages/Displays";
 import { Lights } from "./pages/Lights";
@@ -70,6 +71,7 @@ export function App() {
   return (
     <div className="flex h-screen flex-col">
       <TopBar />
+      <UpdateBanner />
       {error && (
         <div role="alert" className="flex items-center gap-3 border-b border-line bg-raised px-4 py-2 text-sm">
           <span className="flex-1"><strong className="text-bad">{t("error.generic")}.</strong> {error}</span>

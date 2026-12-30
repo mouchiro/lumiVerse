@@ -25,7 +25,7 @@ Captures de l'interface de l'application, avec les paroles d'exemple intégrées
 
 ### Windows 10 et 11
 
-Téléchargez l'installateur depuis la [dernière version publiée](https://github.com/mouchiro/lumiVerse/releases/latest). Lancez l'installateur `LumiVerse_1.14.0_x64-setup.exe`. Il n'est pas signé : si SmartScreen s'affiche, choisissez « Informations complémentaires » puis « Exécuter quand même ».
+Téléchargez l'installateur depuis la [dernière version publiée](https://github.com/mouchiro/lumiVerse/releases/latest). Lancez l'installateur `LumiVerse_1.15.0_x64-setup.exe`. Il n'est pas signé : si SmartScreen s'affiche, choisissez « Informations complémentaires » puis « Exécuter quand même ».
 
 ### macOS 15 et plus (Apple Silicon)
 
@@ -69,7 +69,7 @@ Les marques qui n'utilisent que leur propre application, le Bluetooth et Philips
 - La version macOS n'a été ni compilée ni testée.
 - L'extension et les services de paroles n'ont pas été testés sur les vrais sites.
 - L'éclairage n'a été testé qu'avec des appareils simulés.
-- Pas de mise à jour automatique.
+- Mise à jour automatique sur Windows au lancement (désactivable dans Réglages). Sur macOS, l'application prévient et le téléchargement reste manuel.
 
 ## Développement
 

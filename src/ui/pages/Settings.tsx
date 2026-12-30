@@ -26,6 +26,7 @@ function General() {
       <Select label={t("set.theme")} value={settings.theme} options={[["dark", t("set.dark")], ["black", t("set.black")], ["light", t("set.light")]]} onChange={(theme) => set({ theme })} />
       <Toggle label={t("set.autostart")} checked={autostart} onChange={toggleAutostart} />
       <Toggle label={t("set.tray")} checked={settings.closeToTray} onChange={(closeToTray) => set({ closeToTray })} />
+      <Toggle label={t("set.autoUpdate")} checked={settings.autoUpdate} onChange={(autoUpdate) => set({ autoUpdate })} />
       <Toggle label={t("set.restore")} checked={settings.restoreSession} onChange={(restoreSession) => set({ restoreSession })} />
     </Panel>
   );

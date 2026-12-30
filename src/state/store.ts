@@ -49,6 +49,7 @@ export interface Settings {
   overlay: { visible: boolean; clickThrough: boolean; alwaysOnTop: boolean; desktop: boolean; hideWhenIdle: boolean; fullscreen: boolean };
   performance: { gpu: boolean; fps: number; quality: number; energySaver: boolean; background: boolean };
   closeToTray: boolean;
+  autoUpdate: boolean;
   restoreSession: boolean;
   shortcuts: Record<Action, Shortcut>;
   lastPage: string;
@@ -65,7 +66,7 @@ export const DEFAULT_SETTINGS: Settings = {
   displayMode: "single", singleDisplay: null,
   overlay: { visible: false, clickThrough: true, alwaysOnTop: true, desktop: false, hideWhenIdle: true, fullscreen: false },
   performance: { gpu: true, fps: 60, quality: 1, energySaver: false, background: true },
-  closeToTray: true, restoreSession: true,
+  closeToTray: true, autoUpdate: true, restoreSession: true,
   shortcuts: Object.fromEntries(Object.entries(SHORTCUT_DEFAULTS).map(([k, keys]) => [k, { keys, enabled: true }])) as Settings["shortcuts"],
   lastPage: "now", recent: [], recentPresets: [],
 };

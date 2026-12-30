@@ -3,6 +3,7 @@ mod displays;
 mod lights;
 mod openrgb;
 mod rgbpause;
+mod update;
 mod seiren;
 mod media;
 
@@ -161,6 +162,24 @@ async fn rgb_pause(app: AppHandle, lights: State<'_, lights::Lights>, on: bool) 
 }
 
 #[tauri::command]
+async fn update_check(app: AppHandle) -> Result<Option<update::Update>, String> {
+    let dir = app.path().app_local_data_dir().map_err(|e| e.to_string())?;
+    let current = app.package_info().version.to_string();
+    tauri::async_runtime::spawn_blocking(move || update::check(&dir, &current)).await.map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn update_install(app: AppHandle) -> Result<(), String> {
+    let dir = app.path().app_local_data_dir().map_err(|e| e.to_string())?;
+    let current = app.package_info().version.to_string();
+    tauri::async_runtime::spawn_blocking(move || update::install(&dir, &current)).await.map_err(|e| e.to_string())??;
+    if cfg!(windows) {
+        app.exit(0);
+    }
+    Ok(())
+}
+
+#[tauri::command]
 fn lights_mic(lights: State<lights::Lights>) -> Option<lights::Device> {
     let mic = lights::seiren();
     lights.set_mic(mic.clone());
@@ -270,7 +289,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             db_list, db_put, db_delete, write_text, playback_current, media_configure, source_status,
             new_bridge_token, media_command, list_displays, overlay_sync, set_close_to_tray, wallpaper, log_path,
-            lights_scan, lights_apply, lights_mic, rgb_pause
+            lights_scan, lights_apply, lights_mic, rgb_pause, update_check, update_install
         ])
         .build(tauri::generate_context!())
         .map(|app| {

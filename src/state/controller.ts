@@ -5,6 +5,7 @@ import type { Look, Lyrics, Playback } from "../core/types";
 import { broadcast, call, native, on, type Display } from "../platform";
 import { t } from "../i18n";
 import { lookFor, nextStyle } from "./looks";
+import { startUpdates } from "./update";
 import { startLights } from "./lights";
 import { DEFAULT_PROFILE, savedFor, useStore, type Action, type State } from "./store";
 
@@ -320,6 +321,7 @@ export async function startController() {
 
   const s = get().settings;
   await call("set_close_to_tray", { enabled: s.closeToTray });
+  void startUpdates().catch(get().fail);
   await configureSources();
   await syncShortcuts(s.shortcuts).catch(get().fail);
   await syncWindows(get());
